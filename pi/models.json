@@ -62,6 +62,7 @@
             "off": "none",
             "minimal": null,
             "low": "low",
+            "medium": null,
             "high": "high",
             "xhigh": "xhigh",
             "max": "max"
@@ -94,9 +95,9 @@
           "reasoning": true,
           "input": ["text", "image"],
           "cost": {
-            "input": 3.0,
-            "output": 15.0,
-            "cacheRead": 0.45,
+            "input": 2.0,
+            "output": 10.0,
+            "cacheRead": 0.2,
             "cacheWrite": 0.0
           },
           "contextWindow": 524288,
@@ -105,6 +106,7 @@
             "off": null,
             "minimal": null,
             "low": "low",
+            "medium": null,
             "high": "high",
             "max": "max"
           }
@@ -115,20 +117,20 @@
           "reasoning": true,
           "input": ["text", "image"],
           "cost": {
-            "input": 0.6,
-            "output": 1.2,
-            "cacheRead": 0.03,
+            "input": 0.08,
+            "output": 0.4,
+            "cacheRead": 0.02,
             "cacheWrite": 0.0
           },
-          "contextWindow": 524288,
+          "contextWindow": 1024000,
           "maxTokens": 65536,
           "thinkingLevelMap": {
-            "off": "none",
+            "off": null,
             "minimal": null,
             "low": "low",
-            "high": "high",
-            "xhigh": "xhigh",
-            "max": "max"
+            "medium": "medium",
+            "high": null,
+            "xhigh": "xhigh"
           }
         },
         {
@@ -148,6 +150,7 @@
             "off": "none",
             "minimal": null,
             "low": "low",
+            "medium": null,
             "high": "high",
             "xhigh": "xhigh",
             "max": "max"
@@ -170,27 +173,7 @@
             "off": null,
             "minimal": null,
             "low": "low",
-            "high": "high",
-            "max": "max"
-          }
-        },
-        {
-          "id": "hf:moonshotai/Kimi-K3",
-          "name": "Kimi K3",
-          "reasoning": true,
-          "input": ["text", "image"],
-          "cost": {
-            "input": 3.0,
-            "output": 15.0,
-            "cacheRead": 0.45,
-            "cacheWrite": 0.0
-          },
-          "contextWindow": 524288,
-          "maxTokens": 65536,
-          "thinkingLevelMap": {
-            "off": null,
-            "minimal": null,
-            "low": "low",
+            "medium": null,
             "high": "high",
             "max": "max"
           }
@@ -212,6 +195,7 @@
             "off": null,
             "minimal": null,
             "low": "low",
+            "medium": null,
             "high": "high",
             "max": "max"
           }
@@ -233,6 +217,7 @@
             "off": null,
             "minimal": null,
             "low": "low",
+            "medium": null,
             "high": "high",
             "max": "max"
           }
@@ -276,6 +261,29 @@
             "minimal": null,
             "low": "low",
             "medium": "medium",
+            "high": null,
+            "xhigh": "xhigh"
+          }
+        },
+        {
+          "id": "hf:thinkingmachines/Inkling-2-Mini",
+          "name": "Inkling 2 Mini",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "cost": {
+            "input": 0.08,
+            "output": 0.4,
+            "cacheRead": 0.02,
+            "cacheWrite": 0.0
+          },
+          "contextWindow": 1024000,
+          "maxTokens": 65536,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": "medium",
+            "high": null,
             "xhigh": "xhigh"
           }
         },
