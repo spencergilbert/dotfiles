@@ -430,6 +430,26 @@
           "thinkingLevelMap": {
             "off": "none"
           }
+        },
+        {
+          "id": "Qwen3.6-35B-A3B-ROCmFP4-MTP",
+          "name": "Qwen3.6 35B A3B ROCmFP4 MTP",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 262144,
+          "maxTokens": 16384,
+          "thinkingLevelMap": {
+            "off": "none"
+          }
         }
       ]
     }

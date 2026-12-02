@@ -37,6 +37,8 @@ const LEMONADE_OVERRIDES = {
     name: "Router",
     input: ["text", "image"],
     contextWindow: 262144,
+    // The router can serve any chat model, including thinking ones.
+    reasoning: true,
   },
   "Inkling-2-Mini": {
     thinkingLevelMap: {
@@ -49,7 +51,13 @@ const LEMONADE_OVERRIDES = {
       max: null,
     },
   },
-  "Qwen3.6-35B-A3B-MTP-GGUF": { name: "Qwen3.6 35B A3B" },
+  "Qwen3.6-35B-A3B-MTP-GGUF": {
+    name: "Qwen3.6 35B A3B",
+    // Lemonade labels capabilities per recipe: its rocmfpx build of this base
+    // model carries `reasoning`, the llamacpp build does not. Qwen3.6 thinks
+    // either way, so trust the checkpoint over the label here.
+    reasoning: true,
+  },
   "Qwen3.8-27B-Gufo": { name: "Qwen3.8 27B" },
 };
 
@@ -82,7 +90,6 @@ const PROVIDERS = [
       supportsReasoningEffort: true,
     },
     defaults: {
-      reasoning: true,
       maxTokens: 16384,
       thinkingLevelMap: { off: "none" },
     },
@@ -156,10 +163,21 @@ function adaptLemonade(model) {
   const labels = new Set(model.labels ?? []);
   return {
     name: lemonadeName(model.id),
+    reasoning: labels.has("reasoning"),
     input: labels.has("vision") ? ["text", "image"] : ["text"],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: model.context_length ?? model.max_context_window,
   };
+}
+
+/**
+ * Decision models answer `/v1/systemone`; they are not chat models and cannot be
+ * declared in models.json. The pi-pkg `lemonade-classifiers` extension registers
+ * them, so the generator only keeps them out of the chat provider.
+ */
+function isClassifier(raw) {
+  const labels = new Set(raw.labels ?? []);
+  return labels.has("classification") || labels.has("systemone");
 }
 
 async function fetchCatalog(provider) {
@@ -247,9 +265,18 @@ function buildProvider(provider, catalog, existing) {
   };
   if (provider.apiKey) document.apiKey = provider.apiKey;
   if (provider.compat) document.compat = provider.compat;
-  document.models = orderModels(provider, catalog, existing).map((raw) =>
-    buildModel(provider, raw),
-  );
+  document.models = orderModels(provider, catalog, existing)
+    .filter((raw) => {
+      if (!isClassifier(raw)) return true;
+      const served = (raw.labels ?? []).includes("systemone");
+      console.log(
+        served
+          ? `${provider.name}: ${raw.id} is a decision model; the lemonade-classifiers extension serves it`
+          : `${provider.name}: ${raw.id} is a classification model with no systemone endpoint; skipped`,
+      );
+      return false;
+    })
+    .map((raw) => buildModel(provider, raw));
   return document;
 }
 

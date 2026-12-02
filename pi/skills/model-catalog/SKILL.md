@@ -76,10 +76,39 @@ bare id or `provider/id`.
   (`max_context_window` is only the model's training ceiling). If a model should
   serve more context, change its load options on the Lemonade server and
   regenerate; do not raise `contextWindow` in the script. The endpoint has no
-  max-output field, so 16384 is the default. Thinking defaults to `off: none`;
-  Inkling carries the full map.
+  max-output field, so 16384 is the default. `reasoning` label → thinking
+  support, with `thinkingLevelMap` defaulting to `off: none`; Inkling carries the
+  full map. Labels are per **recipe**, so the same base model can gain or lose
+  `reasoning` between builds: overrides keep `user.default` (a router that can
+  serve thinking models) and `Qwen3.6-35B-A3B-MTP-GGUF` (whose rocmfpx sibling
+  is labeled) thinking-capable. Trust the checkpoint over the label when they
+  disagree, and correct it in an override rather than dropping the label mapping.
 - **Provider `compat`** stays with the provider definition. It describes the
   endpoint, not a model.
+
+## Decision models are not in this catalog
+
+Lemonade labels its native decision models (`Julia-1-GGUF`, `Laya-GGUF`, and any
+`Kev`/`lev`/`OpenJev` download) with `classification` and `systemone`. They are
+not chat models and are **not** part of `pi/models.json`: the file's schema has
+no `type` discriminant and its model entries always become chat models, so a
+`classifiers` block there is inert (pi issues #12140 and #10791, both closed as
+not planned).
+
+The pi-pkg `lemonade-classifiers` extension registers them instead, discovering
+`systemone`-labelled models from `GET /v1/models` at extension load and
+delegating classification to Pi's `typesafe-system-one` transport. The generator
+only keeps them out of the chat provider; it prints a line per skipped model.
+
+Consequences for this skill:
+
+- Nothing to regenerate when a decision model is added, loaded, or unloaded.
+- The extension discovers at startup, so restart Pi after changing Lemonade's
+  decision models. It registers nothing when Lemonade is unreachable.
+- `LFM2.5-Encoder-350M-Prompt-Router-ONNX` carries `classification` without
+  `systemone`; `/v1/systemone` rejects it, so it is skipped everywhere.
+- `scripts/catalog.mjs show` still works for these ids, since they are in the
+  raw Lemonade catalog.
 
 ## Refresh
 
