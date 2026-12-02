@@ -450,6 +450,26 @@
           "thinkingLevelMap": {
             "off": "none"
           }
+        },
+        {
+          "id": "Gemma-4-26B-A4B-it-ROCmFP4-MTP",
+          "name": "Gemma 4 26B A4B",
+          "reasoning": false,
+          "input": [
+            "text",
+            "image"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 262144,
+          "maxTokens": 16384,
+          "thinkingLevelMap": {
+            "off": "none"
+          }
         }
       ]
     }
