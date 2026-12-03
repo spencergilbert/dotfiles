@@ -10,7 +10,7 @@
     "https://github.com/earendil-works/pi-review",
     "npm:@brainrot.xyz/pi-pkg"
   ],
-  "showCacheMissNotices": true,
+  "showCacheMissNotices": false,
   "npmCommand": [
     "mise",
     "exec",
