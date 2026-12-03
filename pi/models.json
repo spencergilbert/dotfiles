@@ -339,9 +339,6 @@
       "baseUrl": "http://desktop:8080/v1",
       "api": "openai-completions",
       "apiKey": "no-key",
-      "compat": {
-        "supportsStrictMode": true
-      },
       "models": [
         {
           "id": "qwen3.8-flash-next",

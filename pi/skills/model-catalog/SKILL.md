@@ -34,7 +34,11 @@ writes the whole file. When a value is wrong, change the script and regenerate.
   loaded model with its slot window, input modalities, `reasoning`,
   `supported_reasoning_levels`, and `limits.max_output_tokens` (the slot
   window, not a ceiling). Chat completions only, no `/v1/responses`.
-  `adaptLoom` maps the effort levels; costs are zero.
+  `adaptLoom` maps the effort levels; costs are zero. It is a plain
+  OpenAI-compatible endpoint: [upstream](https://rocm.github.io/hrx-system/loom/serving/workflows/connect-model-clients/)
+  states Pi needs no compatibility flags, request-body overrides, or client
+  plugin for it, and the live server confirms that, so loom carries **no
+  `compat` block**.
 
 Everything the endpoint returns is included; there is no skip list.
 `infinite:*` is populated like any other alias (using it may still need
@@ -104,7 +108,9 @@ git diff against the generated file. `show` accepts either the bare id or
   the rest of the slot window, and the reported `limits` figure is that whole
   window.
 - **Provider `compat`** stays with the provider definition. It describes the
-  endpoint, not a model.
+  endpoint, not a model, and it is only for *verified* deviations from the
+  standard OpenAI request shape. loom has none, so it has no `compat` block;
+  adding one there is an invented option, not a fix.
 
 ## Refresh
 
@@ -149,5 +155,11 @@ parsed. After editing this skill, `/reload` picks up the change.
   neither as such. Keep the provider default rather than inventing a per-model
   value.
 - Do not read `loom`'s `limits.max_output_tokens` as an output ceiling; it is
-  the whole slot window, and the server rejects input plus `max_tokens` above
-  that window.
+  the largest *selectable* budget and equals the whole slot window, and input
+  plus output share that window — `max_tokens` equal to it fails with
+  `loom_request_error`/`OUT_OF_RANGE` as soon as the request has any input,
+  even though the same figure is what upstream's snippet copies into
+  `maxTokens`.
+- Do not give `loom` a `compat` block. Pi's defaults work against it as-is
+  (`reasoning_effort` selects the model's prompt policies; `strict` on tools
+  only passes through to the model program and never constrains generation).

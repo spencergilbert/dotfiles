@@ -64,16 +64,19 @@ const PROVIDERS = [
     // provider shape.
     apiKey: "no-key",
     catalog: "http://desktop:8080/v1/models",
-    // loom serves chat completions only (no /v1/responses) and accepts the
-    // strict tool flag, which Pi sends only when compat allows it.
-    compat: {
-      supportsStrictMode: true,
-    },
+    // No compat block: loom is a plain openai-completions endpoint and Pi
+    // needs no compatibility flags, request-body overrides, or plugin for it
+    // (see https://rocm.github.io/hrx-system/loom/serving/workflows/connect-model-clients/).
+    // Verified against the live server: reasoning_effort drives the model's
+    // prompt policies, tools are accepted with or without `strict` (it only
+    // passes through to the model program, never constrains generation), and
+    // unknown request fields are accepted as extensions.
     defaults: {
-      // loom reports limits.max_output_tokens as the whole slot window and
-      // rejects any request whose input plus max_tokens exceeds that window, so
-      // the reported figure cannot serve as an output ceiling. Reserve most of
-      // the window for input with a local default.
+      // limits.max_output_tokens is the largest *selectable* budget, which is
+      // the whole slot window, and input plus output share that window: a
+      // request with 17 input tokens and max_tokens=262144 is rejected with
+      // loom_request_error/OUT_OF_RANGE. So the reported figure cannot be an
+      // output ceiling. Reserve most of the window for input locally.
       maxTokens: 16384,
     },
     adapt: adaptLoom,
