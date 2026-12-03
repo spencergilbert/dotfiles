@@ -1,6 +1,6 @@
 ---
 name: model-catalog
-description: Generate pi/models.json from the live Synthetic, gufo, and loom catalogs. Use when a provider adds, drops, renames, or reprices a model, when local gufo or loom serving changes, or when /model shows a stale or missing model.
+description: Generate pi/models.json from the live Synthetic and loom catalogs. Use when a provider adds, drops, renames, or reprices a model, when local loom serving changes, or when /model shows a stale or missing model.
 ---
 
 # Model catalog
@@ -16,15 +16,12 @@ writes the whole file. When a value is wrong, change the script and regenerate.
 - `pi/models.json` — the generated output. It is symlinked into
   `~/.config/pi/models.json`, so opening `/model` reloads it.
 - `pi/settings.linux.json` — `enabledModels`, `defaultProvider`, and
-  `defaultModel`. Keep `synthetic/**`, `gufo/**`, and `loom/**`, and drop
+  `defaultModel`. Keep `synthetic/**` and `loom/**`, and drop
   providers that no longer exist. The settings file is merged into
   `~/.config/pi/settings.json`, so run `mise dot apply` after editing it.
 
-`gufo` on `desktop:8080` and `loom` on `desktop:8081` are local
-OpenAI-compatible servers for the same Qwen checkpoint, currently
-`qwen3.8-flash-next`; their ids carry no provider suffix. gufo is deactivated
-at the moment, so a refresh keeps its existing block as an outage instead of
-generating it (`--outage`, below).
+`loom` on `desktop:8080` is a local OpenAI-compatible server serving the
+`qwen3.8-flash-next` checkpoint; its model id carries no provider suffix.
 
 ## Sources
 
@@ -33,22 +30,18 @@ generating it (`--outage`, below).
   script sends `SYNTHETIC_API_KEY` only when it is set. Returns `syn:*` aliases,
   `infinite:*` aliases, and concrete `hf:` models with pricing, context, input
   modalities, and reasoning efforts.
-- **gufo** — `http://desktop:8080/v1/models`. Local, no key. A llama.cpp server,
-  so it returns only the loaded model, its `context_length` (the server's
-  per-slot window), and `architecture.input_modalities`. No pricing, reasoning,
-  or output ceiling: `adaptGufo` and the provider `defaults` supply those.
-- **loom** — `http://desktop:8081/v1/models`. Local, no key, same checkpoint and
-  slot window, richer listing: it adds `reasoning`,
-  `supported_reasoning_levels`, and `limits.max_output_tokens` (the slot window,
-  not a ceiling). Chat completions only, no `/v1/responses`. `adaptLoom` maps
-  the effort levels; costs are zero.
+- **loom** — `http://desktop:8080/v1/models`. Local, no key. It lists the
+  loaded model with its slot window, input modalities, `reasoning`,
+  `supported_reasoning_levels`, and `limits.max_output_tokens` (the slot
+  window, not a ceiling). Chat completions only, no `/v1/responses`.
+  `adaptLoom` maps the effort levels; costs are zero.
 
 Everything the endpoint returns is included; there is no skip list.
 `infinite:*` is populated like any other alias (using it may still need
 Infinite mode). `pi update --models` is unrelated: it refreshes Pi's bundled
 catalog, not this file.
 
-gufo and loom are `optional`; Synthetic is not. When a local server is
+loom is `optional`; Synthetic is not. When a local server is
 unreachable **or answers with an empty listing** (up but nothing loaded),
 `diff`, `generate`, and `list` stop with the endpoint and no decision: a
 stopped server looks the same whether it is rebooting or retired. A
@@ -93,7 +86,7 @@ git diff against the generated file. `show` accepts either the bare id or
   becomes `Infinite Small Vision`; `hf:owner/Model-Name` uses the last segment
   with hyphens as spaces. Overrides cover `GPT-OSS 120B`, `Qwen 3.8 27B`, and
   dropping DeepSeek's `-1017` suffix.
-- **gufo and loom names.** Split on hyphens, capitalize each word, and join
+- **loom names.** Split on hyphens, capitalize each word, and join
   with spaces (`qwen3.8-flash-next` → `Qwen3.8 Flash Next`). No overrides
   needed.
 - **Synthetic fields.** `input_modalities` → `input`, pricing per token →
@@ -104,17 +97,12 @@ git diff against the generated file. `show` accepts either the bare id or
   pin every unlisted level from `off` through `high` to `null`. Include `xhigh`
   and `max` only when the catalog lists them; they are opt-in. Synthetic accepts
   levels it does not list, so this only trims the `/thinking` cycle.
-- **gufo fields.** Costs are zero and `reasoning` is on, since the Qwen
-  checkpoint always thinks. `maxTokens` defaults to 16384 and
-  `thinkingLevelMap` hides the levels Qwen's template collapses (`minimal`,
-  `high`, `max`), leaving the four that render distinct prompts. The provider
-  `compat` states only `supportsStrictMode`; the endpoint otherwise matches
-  OpenAI.
-- **loom fields.** Same zero costs, but `reasoning` and the thinking map come
-  from the listing instead of being pinned: `none` becomes `off`, and only the
-  levels loom lists are offered. `maxTokens` stays at the provider default of
-  16384 because input has to fit in the rest of the slot window, and the
-  reported `limits` figure is that whole window.
+- **loom fields.** Costs are zero because the server is local and free;
+  `reasoning` and the thinking map come from the listing instead of being
+  pinned: `none` becomes `off`, and only the levels loom lists are offered.
+  `maxTokens` stays at the provider default of 16384 because input has to fit in
+  the rest of the slot window, and the reported `limits` figure is that whole
+  window.
 - **Provider `compat`** stays with the provider definition. It describes the
   endpoint, not a model.
 
@@ -127,17 +115,15 @@ git diff against the generated file. `show` accepts either the bare id or
    output limit, add it to that provider's `overrides` in the script.
 3. Run `generate` with the same flag, then `git diff pi/models.json`. It
    should contain only the expected catalog changes.
-4. Confirm settings: `synthetic/**`, `gufo/**`, and `loom/**`. Update
+4. Confirm settings: `synthetic/**` and `loom/**`. Update
    `defaultProvider`/`defaultModel` only when the default disappeared or you
    mean to change it.
 5. Validate and apply:
 
 ```bash
 jq -e . pi/models.json >/dev/null
-# ids may repeat across providers (gufo and loom serve the same checkpoint)
 jq -r '.providers | to_entries[] | .key as $p | .value.models[].id | "\($p)/\(.)"' pi/models.json | sort | uniq -d
 pi --list-models synthetic
-pi --list-models gufo
 pi --list-models loom
 mise dot diff
 mise dot apply
@@ -159,8 +145,9 @@ parsed. After editing this skill, `/reload` picks up the change.
   `provider/modelId` with minimatch and `*` does not cross `/`; it would match
   the `syn:` aliases but silently drop every `synthetic/hf:owner/model` from
   `/model` and Ctrl+P.
-- Do not give `gufo` an output ceiling or price from the endpoint; it reports
-  neither. Keep the provider defaults rather than inventing per-model values.
+- Do not give `loom` an output ceiling or price from the endpoint; it reports
+  neither as such. Keep the provider default rather than inventing a per-model
+  value.
 - Do not read `loom`'s `limits.max_output_tokens` as an output ceiling; it is
   the whole slot window, and the server rejects input plus `max_tokens` above
   that window.

@@ -54,47 +54,16 @@ const PROVIDERS = [
     overrides: SYNTHETIC_OVERRIDES,
   },
   {
-    name: "gufo",
-    // Local serving starts and stops; an outage drops the provider from the
-    // generated catalog instead of failing the whole refresh.
-    optional: true,
-    baseUrl: "http://desktop:8080/v1",
-    api: "openai-completions",
-    apiKey: "no-key",
-    catalog: "http://desktop:8080/v1/models",
-    // The endpoint otherwise matches OpenAI; only strict tool schemas need
-    // stating, since Pi omits strict by default and gufo compiles it.
-    compat: {
-      supportsStrictMode: true,
-    },
-    defaults: {
-      maxTokens: 16384,
-      // Qwen's template folds the seven levels onto four: minimal with low,
-      // and high, xhigh, and max together, so the rest render identical
-      // prompts. Hide the collapsed three, matching the llama provider.
-      thinkingLevelMap: {
-        off: "off",
-        minimal: null,
-        low: "low",
-        medium: "medium",
-        high: null,
-        xhigh: "xhigh",
-        max: null,
-      },
-    },
-    adapt: adaptGufo,
-  },
-  {
     name: "loom",
     // A local server that starts and stops; an outage drops the provider from
     // the generated catalog instead of failing the whole refresh.
     optional: true,
-    baseUrl: "http://desktop:8081/v1",
+    baseUrl: "http://desktop:8080/v1",
     api: "openai-completions",
     // The endpoint ignores credentials; the dummy key only satisfies Pi's
     // provider shape.
     apiKey: "no-key",
-    catalog: "http://desktop:8081/v1/models",
+    catalog: "http://desktop:8080/v1/models",
     // loom serves chat completions only (no /v1/responses) and accepts the
     // strict tool flag, which Pi sends only when compat allows it.
     compat: {
@@ -123,10 +92,6 @@ function syntheticName(id) {
     return `Infinite ${title(size)} ${title(modality)}`;
   }
   return id.split("/").slice(1).join(" ").replaceAll("-", " ");
-}
-
-function gufoName(id) {
-  return id.split("-").map(title).join(" ");
 }
 
 function loomName(id) {
@@ -172,24 +137,6 @@ function adaptSynthetic(model) {
     contextWindow: model.context_length,
     maxTokens: model.max_output_length,
     thinkingLevelMap: thinkingMap(model.reasoning_parameters?.efforts ?? []),
-  };
-}
-
-/**
- * gufo returns the llama.cpp-style listing: no pricing, reasoning flag, output
- * ceiling, or per-effort template data. Its server is local and free, the
- * Qwen checkpoint always thinks, and the thinking gate lives in `defaults`.
- */
-function adaptGufo(model) {
-  const input = (model.architecture?.input_modalities ?? []).filter(
-    (modality) => modality === "text" || modality === "image",
-  );
-  return {
-    name: gufoName(model.id),
-    reasoning: true,
-    input: input.length ? input : ["text"],
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-    contextWindow: model.context_length,
   };
 }
 
