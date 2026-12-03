@@ -61,7 +61,7 @@ server, so the overlay can merge its private servers alongside it. A
 `[bootstrap.hooks.pre-dotfiles]` hook seeds `auth.json` at 0600 before the
 merge touches it. `pi/skills/` is symlinked entry by entry into
 `~/.config/pi/skills/`, so a skill lives in this repo and still loads in Pi.
-`pi/models.json` is generated from the live Synthetic and Lemonade catalogs by
+`pi/models.json` is generated from the live Synthetic and gufo catalogs by
 `pi/skills/model-catalog/scripts/catalog.mjs`; edit that script, not the JSON.
 
 ## License

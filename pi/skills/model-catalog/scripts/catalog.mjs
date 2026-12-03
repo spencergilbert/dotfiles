@@ -8,6 +8,10 @@
  *   node scripts/catalog.mjs list      # generated models, one per line
  *   node scripts/catalog.mjs show <id> # raw catalog entry
  *
+ * A stopped local provider needs an explicit choice:
+ *   --keep-unreachable  keep its existing entries (temporary outage)
+ *   --drop-unreachable  leave it out of the catalog (retired)
+ *
  * Conventions cover the catalog fields; `overrides` below carries the manual
  * choices (names, local context/output limits, thinking maps). Edit those, not
  * pi/models.json.
@@ -32,35 +36,6 @@ const SYNTHETIC_OVERRIDES = {
   "hf:openai/gpt-oss-120b": { name: "GPT-OSS 120B" },
 };
 
-const LEMONADE_OVERRIDES = {
-  "user.default": {
-    name: "Router",
-    input: ["text", "image"],
-    contextWindow: 262144,
-    // The router can serve any chat model, including thinking ones.
-    reasoning: true,
-  },
-  "Inkling-2-Mini": {
-    thinkingLevelMap: {
-      off: "none",
-      minimal: "minimal",
-      low: "low",
-      medium: "medium",
-      high: "high",
-      xhigh: null,
-      max: null,
-    },
-  },
-  "Qwen3.6-35B-A3B-MTP-GGUF": {
-    name: "Qwen3.6 35B A3B",
-    // Lemonade labels capabilities per recipe: its rocmfpx build of this base
-    // model carries `reasoning`, the llamacpp build does not. Qwen3.6 thinks
-    // either way, so trust the checkpoint over the label here.
-    reasoning: true,
-  },
-  "Qwen3.8-27B-Gufo": { name: "Qwen3.8 27B" },
-};
-
 const PROVIDERS = [
   {
     name: "synthetic",
@@ -79,23 +54,35 @@ const PROVIDERS = [
     overrides: SYNTHETIC_OVERRIDES,
   },
   {
-    name: "lemonade",
-    baseUrl: "http://desktop:13305/v1",
+    name: "gufo",
+    // Local serving starts and stops; an outage drops the provider from the
+    // generated catalog instead of failing the whole refresh.
+    optional: true,
+    baseUrl: "http://desktop:8080/v1",
     api: "openai-completions",
     apiKey: "no-key",
-    catalog: "http://desktop:13305/v1/models",
+    catalog: "http://desktop:8080/v1/models",
+    // The endpoint otherwise matches OpenAI; only strict tool schemas need
+    // stating, since Pi omits strict by default and gufo compiles it.
     compat: {
-      supportsStore: false,
-      maxTokensField: "max_tokens",
-      supportsReasoningEffort: true,
+      supportsStrictMode: true,
     },
     defaults: {
       maxTokens: 16384,
-      thinkingLevelMap: { off: "none" },
+      // Qwen's template folds the seven levels onto four: minimal with low,
+      // and high, xhigh, and max together, so the rest render identical
+      // prompts. Hide the collapsed three, matching the llama provider.
+      thinkingLevelMap: {
+        off: "off",
+        minimal: null,
+        low: "low",
+        medium: "medium",
+        high: null,
+        xhigh: "xhigh",
+        max: null,
+      },
     },
-    first: ["user.default"],
-    adapt: adaptLemonade,
-    overrides: LEMONADE_OVERRIDES,
+    adapt: adaptGufo,
   },
 ];
 
@@ -113,8 +100,8 @@ function syntheticName(id) {
   return id.split("/").slice(1).join(" ").replaceAll("-", " ");
 }
 
-function lemonadeName(id) {
-  return id.replace(/-GGUF$/, "").replaceAll("-", " ");
+function gufoName(id) {
+  return id.split("-").map(title).join(" ");
 }
 
 function perMtok(value) {
@@ -159,25 +146,22 @@ function adaptSynthetic(model) {
   };
 }
 
-function adaptLemonade(model) {
-  const labels = new Set(model.labels ?? []);
-  return {
-    name: lemonadeName(model.id),
-    reasoning: labels.has("reasoning"),
-    input: labels.has("vision") ? ["text", "image"] : ["text"],
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-    contextWindow: model.context_length ?? model.max_context_window,
-  };
-}
-
 /**
- * Decision models answer `/v1/systemone`; they are not chat models and cannot be
- * declared in models.json. The pi-pkg `lemonade-classifiers` extension registers
- * them, so the generator only keeps them out of the chat provider.
+ * gufo returns the llama.cpp-style listing: no pricing, reasoning flag, output
+ * ceiling, or per-effort template data. Its server is local and free, the
+ * Qwen checkpoint always thinks, and the thinking gate lives in `defaults`.
  */
-function isClassifier(raw) {
-  const labels = new Set(raw.labels ?? []);
-  return labels.has("classification") || labels.has("systemone");
+function adaptGufo(model) {
+  const input = (model.architecture?.input_modalities ?? []).filter(
+    (modality) => modality === "text" || modality === "image",
+  );
+  return {
+    name: gufoName(model.id),
+    reasoning: true,
+    input: input.length ? input : ["text"],
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    contextWindow: model.context_length,
+  };
 }
 
 async function fetchCatalog(provider) {
@@ -188,10 +172,17 @@ async function fetchCatalog(provider) {
   const token = provider.env ? process.env[provider.env] : undefined;
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(provider.catalog, {
-    headers,
-    signal: AbortSignal.timeout(30_000),
-  });
+  let response;
+  try {
+    response = await fetch(provider.catalog, {
+      headers,
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch (cause) {
+    throw new Error(
+      `${provider.name}: ${provider.catalog} is unreachable (${cause.message})`,
+    );
+  }
   if (!response.ok) {
     throw new Error(
       `${provider.name}: ${provider.catalog} returned ${response.status} ${response.statusText}`,
@@ -216,7 +207,6 @@ function orderModels(provider, catalog, existing) {
     }
   };
 
-  for (const id of provider.first ?? []) add(id);
   // Keep the order a refresh already had; new ids land at the end in catalog
   // order so the generated diff stays small.
   for (const model of existing?.providers?.[provider.name]?.models ?? []) {
@@ -265,29 +255,57 @@ function buildProvider(provider, catalog, existing) {
   };
   if (provider.apiKey) document.apiKey = provider.apiKey;
   if (provider.compat) document.compat = provider.compat;
-  document.models = orderModels(provider, catalog, existing)
-    .filter((raw) => {
-      if (!isClassifier(raw)) return true;
-      const served = (raw.labels ?? []).includes("systemone");
-      console.log(
-        served
-          ? `${provider.name}: ${raw.id} is a decision model; the lemonade-classifiers extension serves it`
-          : `${provider.name}: ${raw.id} is a classification model with no systemone endpoint; skipped`,
-      );
-      return false;
-    })
-    .map((raw) => buildModel(provider, raw));
+  document.models = orderModels(provider, catalog, existing).map((raw) =>
+    buildModel(provider, raw),
+  );
   return document;
 }
 
-async function buildDocument(existing) {
+async function buildDocument(existing, unreachable) {
   const providers = {};
+  const unavailable = [];
   for (const provider of PROVIDERS) {
-    providers[provider.name] = buildProvider(
-      provider,
-      await fetchCatalog(provider),
-      existing,
+    let catalog;
+    try {
+      catalog = await fetchCatalog(provider);
+      // An empty local listing is a server with nothing loaded, not a catalog
+      // of zero models; treat it like an outage so it can never blank the
+      // provider in pi/models.json.
+      if (catalog.length === 0) {
+        throw new Error(
+          `${provider.name}: ${provider.catalog} returned no models (nothing loaded)`,
+        );
+      }
+    } catch (error) {
+      if (!provider.optional) throw error;
+      unavailable.push({ provider, error });
+      continue;
+    }
+    providers[provider.name] = buildProvider(provider, catalog, existing);
+  }
+
+  if (unavailable.length && !unreachable) {
+    const details = unavailable.map(({ error }) => error.message).join("; ");
+    throw new Error(
+      `${details}. Ask whether this is a temporary outage or the provider is retired, then re-run with --keep-unreachable (temporary) or --drop-unreachable (retired).`,
     );
+  }
+
+  for (const { provider, error } of unavailable) {
+    if (unreachable === "drop") {
+      console.warn(`${error.message}; leaving ${provider.name} out (retired)`);
+      continue;
+    }
+    const previous = existing?.providers?.[provider.name];
+    if (!previous) {
+      throw new Error(
+        `${error.message}, and pi/models.json has no ${provider.name} entries to keep. Wait for the server, restore the last-known block, or re-run with --drop-unreachable if it is retired.`,
+      );
+    }
+    console.warn(
+      `${error.message}; keeping ${previous.models.length} existing ${provider.name} models (temporary outage)`,
+    );
+    providers[provider.name] = previous;
   }
   return { $schema: SCHEMA, providers };
 }
@@ -380,7 +398,14 @@ function list(document) {
 
 async function show(id) {
   for (const provider of PROVIDERS) {
-    const catalog = await fetchCatalog(provider);
+    let catalog;
+    try {
+      catalog = await fetchCatalog(provider);
+    } catch (error) {
+      if (!provider.optional) throw error;
+      console.warn(`${error.message}; skipping`);
+      continue;
+    }
     const model = catalog.find(
       (candidate) =>
         candidate.id === id || `${provider.name}/${candidate.id}` === id,
@@ -395,16 +420,46 @@ async function show(id) {
 }
 
 function usage() {
-  console.log(`Usage: node scripts/catalog.mjs [diff|generate|list|show <id>]
+  console.log(`Usage: node scripts/catalog.mjs [diff|generate|list] [--keep-unreachable|--drop-unreachable]
+       node scripts/catalog.mjs show <id>
 
   diff      show what generate would change (default)
   generate  rewrite pi/models.json from the live catalogs
   list      print the generated catalog
-  show <id> print one raw catalog entry`);
+  show <id> print one raw catalog entry
+
+  --keep-unreachable  keep a stopped local provider's existing entries
+  --drop-unreachable  leave a stopped local provider out of the catalog
+
+  A stopped or empty local provider needs one of the two. Ask whether the
+  outage is temporary (keep) or the provider is retired (drop); never guess
+  from the failure alone.`);
+}
+
+const UNREACHABLE_POLICIES = {
+  "--keep-unreachable": "keep",
+  "--drop-unreachable": "drop",
+};
+
+function parseArgs(argv) {
+  const args = [];
+  let unreachable;
+  for (const arg of argv) {
+    const policy = UNREACHABLE_POLICIES[arg];
+    if (!policy) {
+      args.push(arg);
+    } else if (unreachable && unreachable !== policy) {
+      throw new Error("--keep-unreachable and --drop-unreachable are exclusive");
+    } else {
+      unreachable = policy;
+    }
+  }
+  return { args, unreachable };
 }
 
 async function main() {
-  const [command = "diff", ...args] = process.argv.slice(2);
+  const { args: argv, unreachable } = parseArgs(process.argv.slice(2));
+  const [command = "diff", ...args] = argv;
   if (command === "-h" || command === "--help" || command === "help") {
     usage();
     return 0;
@@ -418,7 +473,7 @@ async function main() {
   }
 
   const current = readCurrent();
-  const document = await buildDocument(current);
+  const document = await buildDocument(current, unreachable);
   switch (command) {
     case "diff":
       return showDiff(document, current);

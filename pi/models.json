@@ -335,19 +335,17 @@
         }
       ]
     },
-    "lemonade": {
-      "baseUrl": "http://desktop:13305/v1",
+    "gufo": {
+      "baseUrl": "http://desktop:8080/v1",
       "api": "openai-completions",
       "apiKey": "no-key",
       "compat": {
-        "supportsStore": false,
-        "maxTokensField": "max_tokens",
-        "supportsReasoningEffort": true
+        "supportsStrictMode": true
       },
       "models": [
         {
-          "id": "user.default",
-          "name": "Router",
+          "id": "qwen3.8-flash-next",
+          "name": "Qwen3.8 Flash Next",
           "reasoning": true,
           "input": [
             "text",
@@ -362,113 +360,13 @@
           "contextWindow": 262144,
           "maxTokens": 16384,
           "thinkingLevelMap": {
-            "off": "none"
-          }
-        },
-        {
-          "id": "Inkling-2-Mini",
-          "name": "Inkling 2 Mini",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 262144,
-          "maxTokens": 16384,
-          "thinkingLevelMap": {
-            "off": "none",
-            "minimal": "minimal",
+            "off": "off",
+            "minimal": null,
             "low": "low",
             "medium": "medium",
-            "high": "high",
-            "xhigh": null,
+            "high": null,
+            "xhigh": "xhigh",
             "max": null
-          }
-        },
-        {
-          "id": "Qwen3.8-27B-Gufo",
-          "name": "Qwen3.8 27B",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 262144,
-          "maxTokens": 16384,
-          "thinkingLevelMap": {
-            "off": "none"
-          }
-        },
-        {
-          "id": "Qwen3.6-35B-A3B-MTP-GGUF",
-          "name": "Qwen3.6 35B A3B",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 262144,
-          "maxTokens": 16384,
-          "thinkingLevelMap": {
-            "off": "none"
-          }
-        },
-        {
-          "id": "Qwen3.6-35B-A3B-ROCmFP4-MTP",
-          "name": "Qwen3.6 35B A3B ROCmFP4 MTP",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 262144,
-          "maxTokens": 16384,
-          "thinkingLevelMap": {
-            "off": "none"
-          }
-        },
-        {
-          "id": "Gemma-4-26B-A4B-it-ROCmFP4-MTP",
-          "name": "Gemma 4 26B A4B",
-          "reasoning": false,
-          "input": [
-            "text",
-            "image"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 262144,
-          "maxTokens": 16384,
-          "thinkingLevelMap": {
-            "off": "none"
           }
         }
       ]
