@@ -9,8 +9,8 @@
  *   node scripts/catalog.mjs show <id> # raw catalog entry
  *
  * A stopped local provider needs an explicit choice:
- *   --keep-unreachable  keep its existing entries (temporary outage)
- *   --drop-unreachable  leave it out of the catalog (retired)
+ *   --outage   it is down temporarily; keep its existing entries
+ *   --retired  it is gone; leave it out of the catalog
  *
  * Conventions cover the catalog fields; `overrides` below carries the manual
  * choices (names, local context/output limits, thinking maps). Edit those, not
@@ -84,6 +84,31 @@ const PROVIDERS = [
     },
     adapt: adaptGufo,
   },
+  {
+    name: "loom",
+    // A local server that starts and stops; an outage drops the provider from
+    // the generated catalog instead of failing the whole refresh.
+    optional: true,
+    baseUrl: "http://desktop:8081/v1",
+    api: "openai-completions",
+    // The endpoint ignores credentials; the dummy key only satisfies Pi's
+    // provider shape.
+    apiKey: "no-key",
+    catalog: "http://desktop:8081/v1/models",
+    // loom serves chat completions only (no /v1/responses) and accepts the
+    // strict tool flag, which Pi sends only when compat allows it.
+    compat: {
+      supportsStrictMode: true,
+    },
+    defaults: {
+      // loom reports limits.max_output_tokens as the whole slot window and
+      // rejects any request whose input plus max_tokens exceeds that window, so
+      // the reported figure cannot serve as an output ceiling. Reserve most of
+      // the window for input with a local default.
+      maxTokens: 16384,
+    },
+    adapt: adaptLoom,
+  },
 ];
 
 const title = (word) => word[0].toUpperCase() + word.slice(1);
@@ -101,6 +126,10 @@ function syntheticName(id) {
 }
 
 function gufoName(id) {
+  return id.split("-").map(title).join(" ");
+}
+
+function loomName(id) {
   return id.split("-").map(title).join(" ");
 }
 
@@ -161,6 +190,27 @@ function adaptGufo(model) {
     input: input.length ? input : ["text"],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: model.context_length,
+  };
+}
+
+/**
+ * loom returns the single loaded model with its slot window, input modalities,
+ * reasoning flag, and effort levels, but no pricing: it is local and free. The
+ * effort levels drive the thinking map the way Synthetic's do.
+ */
+function adaptLoom(model) {
+  const input = (
+    model.architecture?.input_modalities ??
+    model.input_modalities ??
+    []
+  ).filter((modality) => modality === "text" || modality === "image");
+  return {
+    name: loomName(model.id),
+    reasoning: model.reasoning ?? true,
+    input: input.length ? input : ["text"],
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    contextWindow: model.context_length,
+    thinkingLevelMap: thinkingMap(model.supported_reasoning_levels ?? []),
   };
 }
 
@@ -261,7 +311,7 @@ function buildProvider(provider, catalog, existing) {
   return document;
 }
 
-async function buildDocument(existing, unreachable) {
+async function buildDocument(existing, policy) {
   const providers = {};
   const unavailable = [];
   for (const provider of PROVIDERS) {
@@ -284,22 +334,22 @@ async function buildDocument(existing, unreachable) {
     providers[provider.name] = buildProvider(provider, catalog, existing);
   }
 
-  if (unavailable.length && !unreachable) {
+  if (unavailable.length && !policy) {
     const details = unavailable.map(({ error }) => error.message).join("; ");
     throw new Error(
-      `${details}. Ask whether this is a temporary outage or the provider is retired, then re-run with --keep-unreachable (temporary) or --drop-unreachable (retired).`,
+      `${details}. Ask whether this is a temporary outage or the provider is retired, then re-run with --outage or --retired.`,
     );
   }
 
   for (const { provider, error } of unavailable) {
-    if (unreachable === "drop") {
+    if (policy === "retired") {
       console.warn(`${error.message}; leaving ${provider.name} out (retired)`);
       continue;
     }
     const previous = existing?.providers?.[provider.name];
     if (!previous) {
       throw new Error(
-        `${error.message}, and pi/models.json has no ${provider.name} entries to keep. Wait for the server, restore the last-known block, or re-run with --drop-unreachable if it is retired.`,
+        `${error.message}, and pi/models.json has no ${provider.name} entries to keep. Wait for the server, restore the last-known block, or re-run with --retired if it is gone.`,
       );
     }
     console.warn(
@@ -307,7 +357,14 @@ async function buildDocument(existing, unreachable) {
     );
     providers[provider.name] = previous;
   }
-  return { $schema: SCHEMA, providers };
+
+  // Kept blocks are attached after the loop, so order the document by the
+  // provider list rather than by which endpoints answered.
+  const ordered = {};
+  for (const provider of PROVIDERS) {
+    if (providers[provider.name]) ordered[provider.name] = providers[provider.name];
+  }
+  return { $schema: SCHEMA, providers: ordered };
 }
 
 function render(document) {
@@ -420,7 +477,7 @@ async function show(id) {
 }
 
 function usage() {
-  console.log(`Usage: node scripts/catalog.mjs [diff|generate|list] [--keep-unreachable|--drop-unreachable]
+  console.log(`Usage: node scripts/catalog.mjs [diff|generate|list] [--outage|--retired]
        node scripts/catalog.mjs show <id>
 
   diff      show what generate would change (default)
@@ -428,37 +485,37 @@ function usage() {
   list      print the generated catalog
   show <id> print one raw catalog entry
 
-  --keep-unreachable  keep a stopped local provider's existing entries
-  --drop-unreachable  leave a stopped local provider out of the catalog
+  --outage   the stopped local provider is down temporarily; keep its entries
+  --retired  the stopped local provider is gone; leave it out
 
-  A stopped or empty local provider needs one of the two. Ask whether the
-  outage is temporary (keep) or the provider is retired (drop); never guess
-  from the failure alone.`);
+  A stopped or empty local provider needs one of the two. Ask whether it is
+  down temporarily (--outage) or retired (--retired); never guess from the
+  failure alone.`);
 }
 
-const UNREACHABLE_POLICIES = {
-  "--keep-unreachable": "keep",
-  "--drop-unreachable": "drop",
+const POLICIES = {
+  "--outage": "outage",
+  "--retired": "retired",
 };
 
 function parseArgs(argv) {
   const args = [];
-  let unreachable;
+  let policy;
   for (const arg of argv) {
-    const policy = UNREACHABLE_POLICIES[arg];
-    if (!policy) {
+    const candidate = POLICIES[arg];
+    if (!candidate) {
       args.push(arg);
-    } else if (unreachable && unreachable !== policy) {
-      throw new Error("--keep-unreachable and --drop-unreachable are exclusive");
+    } else if (policy && policy !== candidate) {
+      throw new Error("--outage and --retired are exclusive");
     } else {
-      unreachable = policy;
+      policy = candidate;
     }
   }
-  return { args, unreachable };
+  return { args, policy };
 }
 
 async function main() {
-  const { args: argv, unreachable } = parseArgs(process.argv.slice(2));
+  const { args: argv, policy } = parseArgs(process.argv.slice(2));
   const [command = "diff", ...args] = argv;
   if (command === "-h" || command === "--help" || command === "help") {
     usage();
@@ -473,7 +530,7 @@ async function main() {
   }
 
   const current = readCurrent();
-  const document = await buildDocument(current, unreachable);
+  const document = await buildDocument(current, policy);
   switch (command) {
     case "diff":
       return showDiff(document, current);
