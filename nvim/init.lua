@@ -633,7 +633,8 @@ do
     -- clangd = {},
     -- gopls = {},
     -- pyright = {},
-    -- tsc = {},
+
+    tsc = {}, -- official TypeScript server (nvim-lspconfig default); project-local `typescript` devDep wins
 
     stylua = {}, -- Used to format Lua code
 
