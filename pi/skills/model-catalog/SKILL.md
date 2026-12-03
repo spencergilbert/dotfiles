@@ -91,8 +91,8 @@ git diff against the generated file. `show` accepts either the bare id or
   with hyphens as spaces. Overrides cover `GPT-OSS 120B`, `Qwen 3.8 27B`, and
   dropping DeepSeek's `-1017` suffix.
 - **loom names.** Split on hyphens, capitalize each word, and join
-  with spaces (`qwen3.8-flash-next` → `Qwen3.8 Flash Next`). No overrides
-  needed.
+  with spaces (`qwen3.8-flash-next` → `Qwen3.8 Flash Next`). The only loom
+  override is `flint`'s `reasoning: false`, not a name.
 - **Synthetic fields.** `input_modalities` → `input`, pricing per token →
   dollars per million (`$0.0000006` → `0.6`), `context_length` →
   `contextWindow`, `max_output_length` → `maxTokens`, `supported_features`
@@ -104,6 +104,10 @@ git diff against the generated file. `show` accepts either the bare id or
 - **loom fields.** Costs are zero because the server is local and free;
   `reasoning` and the thinking map come from the listing instead of being
   pinned: `none` becomes `off`, and only the levels loom lists are offered.
+  An always-on reasoner publishes `reasoning: true` with
+  `supported_reasoning_levels: null`, which is not "unknown" but "no knob":
+  override it to `reasoning: false` so Pi stops offering a cycle the model
+  ignores (`flint` today).
   `maxTokens` stays at the provider default of 16384 because input has to fit in
   the rest of the slot window, and the reported `limits` figure is that whole
   window.
