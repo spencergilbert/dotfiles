@@ -30,16 +30,6 @@ const REPO_ROOT = resolve(SKILL_DIR, "../../..");
 const MODELS_JSON = resolve(REPO_ROOT, "pi/models.json");
 const SCHEMA = "https://pi.dev/schemas/models.schema.json";
 
-const LOOM_OVERRIDES = {
-  // Always-on reasoner. It publishes reasoning: true with
-  // supported_reasoning_levels: null, so the listing yields no map and Pi
-  // would still offer a /thinking cycle whose choices the model ignores:
-  // reasoning_effort low, none, and omitted all produced the same reply with
-  // the same reasoning_content. Reasoning is not a knob here, so the model
-  // stops advertising one.
-  flint: { reasoning: false },
-};
-
 const SYNTHETIC_OVERRIDES = {
   "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017": { name: "DeepSeek V4.1 Flash" },
   "hf:Qwen/Qwen3.8-27B": { name: "Qwen 3.8 27B" },
@@ -90,7 +80,6 @@ const PROVIDERS = [
       maxTokens: 16384,
     },
     adapt: adaptLoom,
-    overrides: LOOM_OVERRIDES,
   },
 ];
 

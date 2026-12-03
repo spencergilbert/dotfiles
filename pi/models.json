@@ -341,31 +341,6 @@
       "apiKey": "no-key",
       "models": [
         {
-          "id": "qwen3.8-flash-next",
-          "name": "Qwen3.8 Flash Next",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 262144,
-          "maxTokens": 16384,
-          "thinkingLevelMap": {
-            "off": "none",
-            "minimal": null,
-            "low": "low",
-            "medium": "medium",
-            "high": null,
-            "xhigh": "xhigh"
-          }
-        },
-        {
           "id": "inkling-2-mini",
           "name": "Inkling 2 Mini",
           "reasoning": true,
@@ -389,46 +364,6 @@
             "high": "high",
             "xhigh": "xhigh",
             "max": "max"
-          }
-        },
-        {
-          "id": "flint",
-          "name": "Flint",
-          "reasoning": false,
-          "input": [
-            "text"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 262144,
-          "maxTokens": 16384
-        },
-        {
-          "id": "ornith-1.5-122b",
-          "name": "Ornith 1.5 122b",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 108544,
-          "maxTokens": 16384,
-          "thinkingLevelMap": {
-            "off": "none",
-            "minimal": null,
-            "low": null,
-            "medium": null,
-            "high": "high"
           }
         }
       ]
