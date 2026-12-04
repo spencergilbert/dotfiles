@@ -28,7 +28,8 @@ the Tangled, GitLab, and GitHub mirrors.
 | `bin/` | helper scripts on `~/.local/bin` |
 | `git/` | `config`, `ignore`, `allowed_signers` |
 | `ghostty/`, `bat/`, `nvim/` | terminal and editor config |
-| `pi/` | Pi settings, models, skills, MCP servers, and per-OS keys |
+| `pi/` | Pi settings, models, MCP servers, and per-OS keys |
+| `.pi/` | Pi artifacts scoped to this repo — skills that load only when working inside `~/.dotfiles` |
 | `ssh/conf.d/` | ssh config fragments included from `~/.ssh/config` |
 | `shared/AGENTS.md` | single copy of the agent instructions |
 | `.mise/tasks/` | repo tasks (`configure-forge-remotes`, `setup-dnf-repos`) |
@@ -59,10 +60,13 @@ and the `pi/auth.*.json` keys are merged into `auth.json` so `/login` and
 `/logout` can still write it. The MCP base carries only the shared `grafana`
 server, so the overlay can merge its private servers alongside it. A
 `[bootstrap.hooks.pre-dotfiles]` hook seeds `auth.json` at 0600 before the
-merge touches it. `pi/skills/` is symlinked entry by entry into
-`~/.config/pi/skills/`, so a skill lives in this repo and still loads in Pi.
-`pi/models.json` is generated from the live Synthetic and loom catalogs by
-`pi/skills/model-catalog/scripts/catalog.mjs`; edit that script, not the JSON.
+merge touches it. `pi/models.json` is generated from the live Synthetic and loom
+catalogs by `.pi/skills/model-catalog/scripts/catalog.mjs`; edit that script,
+not the JSON. The `.pi/` directory is deliberately not linked anywhere: Pi picks
+it up as the project-local config of this repo, so those skills load only when
+the working directory is `~/.dotfiles` — and `plan-audit` and `model-catalog`
+are personal tooling, not something to install on every machine that clones
+these dotfiles.
 
 ## License
 
