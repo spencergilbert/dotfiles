@@ -91,9 +91,10 @@ git diff against the generated file. `show` accepts either the bare id or
   with hyphens as spaces. Overrides cover `GPT-OSS 120B`, `Qwen 3.8 27B`, and
   dropping DeepSeek's `-1017` suffix.
 - **loom names.** Split on hyphens, capitalize each word, and join
-  with spaces (`inkling-2-mini` → `Inkling 2 Mini`). There are no loom
-  overrides today; add one only for a non-conventional name or a value the
-  conventions cannot express.
+  with spaces (`inkling-2-mini` → `Inkling 2 Mini`). Overrides cover the units
+  `title()` cannot capitalize after a digit (`qwen3.8-27b` → `Qwen 3.8 27B`).
+  Add one only for a non-conventional name or a value the conventions cannot
+  express.
 - **Synthetic fields.** `input_modalities` → `input`, pricing per token →
   dollars per million (`$0.0000006` → `0.6`), `context_length` →
   `contextWindow`, `max_output_length` → `maxTokens`, `supported_features`
@@ -105,14 +106,20 @@ git diff against the generated file. `show` accepts either the bare id or
 - **loom fields.** Costs are zero because the server is local and free;
   `reasoning` and the thinking map come from the listing instead of being
   pinned: `none` becomes `off`, and only the levels loom lists are offered.
-  An always-on reasoner publishes `reasoning: true` with
-  `supported_reasoning_levels: null`, which is not "unknown" but "no knob":
-  override it to `reasoning: false` so Pi stops offering a cycle the model
-  ignores (add an `overrides` entry to the script for the id that publishes
-  the shape).
   `maxTokens` stays at the provider default of 16384 because input has to fit in
   the rest of the slot window, and the reported `limits` figure is that whole
   window.
+- **No-knob models.** An entry that publishes `reasoning: true` with
+  `supported_reasoning_levels: null` is not "unknown" but "no knob", so
+  override it to `reasoning: false` and Pi stops offering a `/thinking` cycle
+  the server ignores. Verify before deciding either way: some models document
+  `low`/`medium`/`high`/`xhigh` upstream while the server wires no level
+  policies for the id, so the field is accepted and silently discarded. Send
+  two identical requests that differ only in `reasoning_effort`; byte-identical
+  output means no knob, and output that changes means the levels work and
+  should be mapped even though the listing omits them. There is no override of
+  this shape today; add one for the id that publishes it, and drop it once
+  loom reports levels.
 - **Provider `compat`** stays with the provider definition. It describes the
   endpoint, not a model, and it is only for *verified* deviations from the
   standard OpenAI request shape. loom has none, so it has no `compat` block;

@@ -36,6 +36,12 @@ const SYNTHETIC_OVERRIDES = {
   "hf:openai/gpt-oss-120b": { name: "GPT-OSS 120B" },
 };
 
+const LOOM_OVERRIDES = {
+  // title() cannot capitalize a unit suffix after a digit, so the convention
+  // yields "27b"; write it the way the upstream name is published instead.
+  "qwen3.8-27b": { name: "Qwen 3.8 27B" },
+};
+
 const PROVIDERS = [
   {
     name: "synthetic",
@@ -80,6 +86,7 @@ const PROVIDERS = [
       maxTokens: 16384,
     },
     adapt: adaptLoom,
+    overrides: LOOM_OVERRIDES,
   },
 ];
 
