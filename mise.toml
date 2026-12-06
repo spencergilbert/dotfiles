@@ -50,6 +50,11 @@ run = "mise run configure-forge-remotes"
 # NB: a line edit leaves no ownership marker, so `mise dot unapply` refuses it and
 # takes every other entry down with it. Blocks carry markers and unapply cleanly.
 "~/.ssh/config/include" = { block = "Include conf.d/*.conf" }
+# NB: npm ignores XDG_CACHE_HOME for its default cache (it hardcodes ~/.npm),
+# so the cache moves to ~/.cache/npm via an inline block. An inline block is
+# additive and marker-delimited, so manual lines in ~/.npmrc (e.g. a registry
+# auth token) are left alone by apply and unapply alike.
+"~/.npmrc/xdg" = { block = "cache=~/.cache/npm\nupdate-notifier=false" }
 
 [tools]
 "npm:bash-language-server" = "latest"
