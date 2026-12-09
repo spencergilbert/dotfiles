@@ -341,12 +341,11 @@
       "apiKey": "no-key",
       "models": [
         {
-          "id": "inkling-2-mini",
-          "name": "Inkling 2 Mini",
+          "id": "qwen4-35b-a3b-uncensored",
+          "name": "Qwen4 35B A3B Uncensored",
           "reasoning": true,
           "input": [
-            "text",
-            "image"
+            "text"
           ],
           "cost": {
             "input": 0,
@@ -354,58 +353,7 @@
             "cacheRead": 0,
             "cacheWrite": 0
           },
-          "contextWindow": 262144,
-          "maxTokens": 16384,
-          "thinkingLevelMap": {
-            "off": "none",
-            "minimal": "minimal",
-            "low": "low",
-            "medium": "medium",
-            "high": "high",
-            "xhigh": "xhigh",
-            "max": "max"
-          }
-        },
-        {
-          "id": "qwen3.8-27b",
-          "name": "Qwen 3.8 27B",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 262144,
-          "maxTokens": 16384,
-          "thinkingLevelMap": {
-            "off": "none",
-            "minimal": null,
-            "low": "low",
-            "medium": "medium",
-            "high": "high",
-            "xhigh": "xhigh"
-          }
-        },
-        {
-          "id": "inkling-2-mini-uncensored-i1-vision",
-          "name": "Inkling 2 Mini Uncensored I1 Vision",
-          "reasoning": true,
-          "input": [
-            "text",
-            "image"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 262144,
+          "contextWindow": 1048576,
           "maxTokens": 16384,
           "thinkingLevelMap": {
             "off": "none",

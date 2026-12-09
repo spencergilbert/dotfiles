@@ -38,8 +38,23 @@ const SYNTHETIC_OVERRIDES = {
 
 const LOOM_OVERRIDES = {
   // title() cannot capitalize a unit suffix after a digit, so the convention
-  // yields "27b"; write it the way the upstream name is published instead.
-  "qwen3.8-27b": { name: "Qwen 3.8 27B" },
+  // yields "35b a3b"; write it the way the upstream name is published instead.
+  // The listing also omits supported_reasoning_levels, but the server wires
+  // all of them: two identical requests that differ only in reasoning_effort
+  // return different reasoning_tokens (none 0, minimal/low 7, medium/high 22,
+  // xhigh/max 32), so map every level instead of dropping the cycle.
+  "qwen4-35b-a3b-uncensored": {
+    name: "Qwen4 35B A3B Uncensored",
+    thinkingLevelMap: {
+      off: "none",
+      minimal: "minimal",
+      low: "low",
+      medium: "medium",
+      high: "high",
+      xhigh: "xhigh",
+      max: "max",
+    },
+  },
 };
 
 const PROVIDERS = [

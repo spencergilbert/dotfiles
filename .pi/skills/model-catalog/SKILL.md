@@ -20,8 +20,11 @@ writes the whole file. When a value is wrong, change the script and regenerate.
   providers that no longer exist. The settings file is merged into
   `~/.config/pi/settings.json`, so run `mise dot apply` after editing it.
 
-`loom` on `desktop:8080` is a local OpenAI-compatible server serving the
-`inkling-2-mini` checkpoint; its model id carries no provider suffix.
+`loom` on `desktop:8080` is a local OpenAI-compatible server; it serves
+whatever checkpoint is loaded (`qwen4-35b-a3b-uncensored` today), and its
+model id carries no provider suffix. Deployments are swapped often: an old id
+vanishing alongside a new one is a retirement plus an addition, so drop the
+old entry rather than repointing it.
 
 ## Sources
 
@@ -92,7 +95,8 @@ git diff against the generated file. `show` accepts either the bare id or
   dropping DeepSeek's `-1017` suffix.
 - **loom names.** Split on hyphens, capitalize each word, and join
   with spaces (`inkling-2-mini` → `Inkling 2 Mini`). Overrides cover the units
-  `title()` cannot capitalize after a digit (`qwen3.8-27b` → `Qwen 3.8 27B`).
+  `title()` cannot capitalize after a digit (`qwen4-35b-a3b-uncensored` →
+  `Qwen4 35B A3B Uncensored`).
   Add one only for a non-conventional name or a value the conventions cannot
   express.
 - **Synthetic fields.** `input_modalities` → `input`, pricing per token →
@@ -106,6 +110,11 @@ git diff against the generated file. `show` accepts either the bare id or
 - **loom fields.** Costs are zero because the server is local and free;
   `reasoning` and the thinking map come from the listing instead of being
   pinned: `none` becomes `off`, and only the levels loom lists are offered.
+  When the listing omits `reasoning` and `supported_reasoning_levels` for a
+  deployment, probe it the way the no-knob check below describes: if the
+  levels change the output, override the model with an explicit
+  `thinkingLevelMap` (`qwen4-35b-a3b-uncensored` does) instead of advertising
+  no thinking at all.
   `maxTokens` stays at the provider default of 16384 because input has to fit in
   the rest of the slot window, and the reported `limits` figure is that whole
   window.
