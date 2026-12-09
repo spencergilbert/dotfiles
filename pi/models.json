@@ -335,7 +335,7 @@
         }
       ]
     },
-    "loom": {
+    "gufo": {
       "baseUrl": "http://desktop:8080/v1",
       "api": "openai-completions",
       "apiKey": "no-key",
@@ -356,13 +356,30 @@
           "contextWindow": 1048576,
           "maxTokens": 16384,
           "thinkingLevelMap": {
-            "off": "none",
-            "minimal": "minimal",
+            "off": "off",
+            "minimal": null,
             "low": "low",
-            "medium": "medium",
+            "medium": null,
             "high": "high",
-            "xhigh": "xhigh",
-            "max": "max"
+            "xhigh": "xhigh"
+          },
+          "samplingParams": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": 20,
+            "min_p": 0,
+            "presence_penalty": 0,
+            "repetition_penalty": 1
+          },
+          "samplingParamsByThinkingLevel": {
+            "off": {
+              "temperature": 0.7,
+              "top_p": 0.8,
+              "top_k": 20,
+              "min_p": 0,
+              "presence_penalty": 1.5,
+              "repetition_penalty": 1
+            }
           }
         }
       ]

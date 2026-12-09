@@ -36,23 +36,44 @@ const SYNTHETIC_OVERRIDES = {
   "hf:openai/gpt-oss-120b": { name: "GPT-OSS 120B" },
 };
 
-const LOOM_OVERRIDES = {
+const GUFO_OVERRIDES = {
   // title() cannot capitalize a unit suffix after a digit, so the convention
   // yields "35b a3b"; write it the way the upstream name is published instead.
-  // The listing also omits supported_reasoning_levels, but the server wires
-  // all of them: two identical requests that differ only in reasoning_effort
-  // return different reasoning_tokens (none 0, minimal/low 7, medium/high 22,
-  // xhigh/max 32), so map every level instead of dropping the cycle.
+  //
+  // The listing omits reasoning and supported_reasoning_levels. Upstream
+  // documents off, low, high, and xhigh, and the live server agrees:
+  // identical requests that differ only in reasoning_effort report 0
+  // reasoning_tokens at off, 7 at low, 22 at high, and 32 at xhigh, while
+  // unlisted levels are accepted and quietly clamped onto a neighbor. Hide
+  // those instead of offering a duplicate, and take upstream's sampling
+  // recommendations: thinking mode by default, the non-thinking set at off.
   "qwen4-35b-a3b-uncensored": {
     name: "Qwen4 35B A3B Uncensored",
     thinkingLevelMap: {
-      off: "none",
-      minimal: "minimal",
+      off: "off",
+      minimal: null,
       low: "low",
-      medium: "medium",
+      medium: null,
       high: "high",
       xhigh: "xhigh",
-      max: "max",
+    },
+    samplingParams: {
+      temperature: 1.0,
+      top_p: 0.95,
+      top_k: 20,
+      min_p: 0.0,
+      presence_penalty: 0.0,
+      repetition_penalty: 1.0,
+    },
+    samplingParamsByThinkingLevel: {
+      off: {
+        temperature: 0.7,
+        top_p: 0.8,
+        top_k: 20,
+        min_p: 0.0,
+        presence_penalty: 1.5,
+        repetition_penalty: 1.0,
+      },
     },
   },
 };
@@ -75,7 +96,7 @@ const PROVIDERS = [
     overrides: SYNTHETIC_OVERRIDES,
   },
   {
-    name: "loom",
+    name: "gufo",
     // A local server that starts and stops; an outage drops the provider from
     // the generated catalog instead of failing the whole refresh.
     optional: true,
@@ -85,23 +106,22 @@ const PROVIDERS = [
     // provider shape.
     apiKey: "no-key",
     catalog: "http://desktop:8080/v1/models",
-    // No compat block: loom is a plain openai-completions endpoint and Pi
-    // needs no compatibility flags, request-body overrides, or plugin for it
-    // (see https://rocm.github.io/hrx-system/loom/serving/workflows/connect-model-clients/).
+    // No compat block: the local server is a plain openai-completions endpoint
+    // and Pi needs no compatibility flags, request-body overrides, or plugin
+    // for it (the loom serving framework's docs are at
+    // https://rocm.github.io/hrx-system/loom/serving/workflows/connect-model-clients/).
     // Verified against the live server: reasoning_effort drives the model's
     // prompt policies, tools are accepted with or without `strict` (it only
     // passes through to the model program, never constrains generation), and
     // unknown request fields are accepted as extensions.
     defaults: {
-      // limits.max_output_tokens is the largest *selectable* budget, which is
-      // the whole slot window, and input plus output share that window: a
-      // request with 17 input tokens and max_tokens=262144 is rejected with
-      // loom_request_error/OUT_OF_RANGE. So the reported figure cannot be an
-      // output ceiling. Reserve most of the window for input locally.
+      // The listing reports context_length as the whole slot window, and input
+      // plus output share it. Reserve most of the window for input locally
+      // rather than copying the window into maxTokens.
       maxTokens: 16384,
     },
-    adapt: adaptLoom,
-    overrides: LOOM_OVERRIDES,
+    adapt: adaptGufo,
+    overrides: GUFO_OVERRIDES,
   },
 ];
 
@@ -119,7 +139,7 @@ function syntheticName(id) {
   return id.split("/").slice(1).join(" ").replaceAll("-", " ");
 }
 
-function loomName(id) {
+function gufoName(id) {
   return id.split("-").map(title).join(" ");
 }
 
@@ -166,18 +186,19 @@ function adaptSynthetic(model) {
 }
 
 /**
- * loom returns the single loaded model with its slot window, input modalities,
- * reasoning flag, and effort levels, but no pricing: it is local and free. The
- * effort levels drive the thinking map the way Synthetic's do.
+ * gufo returns the single loaded model with its slot window and input
+ * modalities, plus a reasoning flag and effort levels when the deployment
+ * reports them, but no pricing: it is local and free. The effort levels drive
+ * the thinking map the way Synthetic's do.
  */
-function adaptLoom(model) {
+function adaptGufo(model) {
   const input = (
     model.architecture?.input_modalities ??
     model.input_modalities ??
     []
   ).filter((modality) => modality === "text" || modality === "image");
   return {
-    name: loomName(model.id),
+    name: gufoName(model.id),
     reasoning: model.reasoning ?? true,
     input: input.length ? input : ["text"],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
@@ -254,6 +275,10 @@ function buildModel(provider, raw) {
     maxTokens: merged.maxTokens,
   };
   if (merged.thinkingLevelMap) model.thinkingLevelMap = merged.thinkingLevelMap;
+  if (merged.samplingParams) model.samplingParams = merged.samplingParams;
+  if (merged.samplingParamsByThinkingLevel) {
+    model.samplingParamsByThinkingLevel = merged.samplingParamsByThinkingLevel;
+  }
 
   for (const field of ["name", "input", "cost", "contextWindow", "maxTokens"]) {
     if (model[field] === undefined) {
