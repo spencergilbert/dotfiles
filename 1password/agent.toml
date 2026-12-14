@@ -1,0 +1,47 @@
+# This is the 1Password SSH agent config file, which allows you to customize the
+# behavior of the SSH agent running on this machine.
+#
+# You can use it to:
+# * Enable keys from other vaults than the Private vault
+# * Control the order in which keys are offered to SSH servers
+#
+# EXAMPLE
+#
+# By default, all keys in your Private vault(s) are enabled:
+#
+#  [[ssh-keys]]
+#  vault = "Private"
+#
+# You can enable more keys by adding more `[[ssh-keys]]` entries.
+# For example, to first enable item "My SSH Key" from "My Custom Vault":
+#
+#  [[ssh-keys]]
+#  item = "My SSH Key"
+#  vault = "My Custom Vault"
+#
+#  [[ssh-keys]]
+#  vault = "Private"
+#
+# You can test the result by running:
+#
+#  SSH_AUTH_SOCK=~/.1password/agent.sock ssh-add -l
+#
+# More examples can be found here:
+#  https://www.1password.dev/ssh/agent/config
+# lab key first (Developer vault) — offered before anything else so
+# `ansible@<host>` matches on attempt 1 (the VM's MaxAuthTries is 3).
+# Hetzner second — root@ on the VM uses this key; keep it inside the first 3.
+[[ssh-keys]]
+item = "lab"
+vault = "Developer"
+
+[[ssh-keys]]
+item = "Hetzner"
+vault = "Private"
+
+[[ssh-keys]]
+item = "Personal Authentication"
+vault = "Private"
+
+[[ssh-keys]]
+vault = "Private"

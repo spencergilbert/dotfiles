@@ -25,3 +25,8 @@ glab = "latest"
 "~/.config/pi/auth.json/keys" = { source = "~/.dotfiles/pi/auth.linux.json", merge = true }
 "~/.config/pi/settings.json/shared" = { source = "~/.dotfiles/pi/settings.linux.json", merge = true }
 "~/.ssh/authorized_keys" = { source = "~/.dotfiles/ssh/authorized_keys" }
+
+# 1Password SSH agent config. Linked (default mode) so hand-edits to the live
+# file land in the repo. The ordering inside offers `lab` first so ansible@
+# authenticates before the VM's MaxAuthTries (3) runs out — see the file.
+"~/.config/1Password/ssh/agent.toml" = { source = "~/.dotfiles/1password/agent.toml" }
