@@ -20,8 +20,8 @@ writes the whole file. When a value is wrong, change the script and regenerate.
   providers that no longer exist. The settings file is merged into
   `~/.config/pi/settings.json`, so run `mise dot apply` after editing it.
 
-`gufo` on `desktop:8080` is a local OpenAI-compatible server; it serves
-whatever checkpoint is loaded (`qwen4-35b-a3b-uncensored` today), and its
+`gufo` on `lab-0.local:8080` is a local OpenAI-compatible server; it serves
+whatever checkpoint is loaded (`qwen4-35b-a3b` today), and its
 model id carries no provider suffix. Deployments are swapped often: an old id
 vanishing alongside a new one is a retirement plus an addition, so drop the
 old entry rather than repointing it. While it loads a checkpoint the endpoint
@@ -35,7 +35,7 @@ unreachable: wait for it to finish instead of choosing `--outage`.
   script sends `SYNTHETIC_API_KEY` only when it is set. Returns `syn:*` aliases,
   `infinite:*` aliases, and concrete `hf:` models with pricing, context, input
   modalities, and reasoning efforts.
-- **gufo** — `http://desktop:8080/v1/models`. Local, no key. The current
+- **gufo** — `http://lab-0.local:8080/v1/models`. Local, no key. The current
   deployment lists only the id, owner, slot window, and input modalities;
   earlier ones also reported `reasoning`, `supported_reasoning_levels`, and
   `limits.max_output_tokens`. Chat completions only, no `/v1/responses`.
@@ -93,12 +93,11 @@ git diff against the generated file. `show` accepts either the bare id or
   keeps refresh diffs small.
 - **Synthetic names.** `syn:*` becomes `Large Text`/`Small Vision`; `infinite:*`
   becomes `Infinite Small Vision`; `hf:owner/Model-Name` uses the last segment
-  with hyphens as spaces. Overrides cover `GPT-OSS 120B`, `Qwen 3.8 27B`, and
-  dropping DeepSeek's `-1017` suffix.
+  with hyphens as spaces. Overrides cover `GPT-OSS 120B` and `Qwen 3.8 27B`.
 - **gufo names.** Split on hyphens, capitalize each word, and join
   with spaces (`inkling-2-mini` → `Inkling 2 Mini`). Overrides cover the units
-  `title()` cannot capitalize after a digit (`qwen4-35b-a3b-uncensored` →
-  `Qwen4 35B A3B Uncensored`).
+  `title()` cannot capitalize after a digit (`qwen4-35b-a3b` →
+  `Qwen4 35B A3B`).
   Add one only for a non-conventional name or a value the conventions cannot
   express.
 - **Synthetic fields.** `input_modalities` → `input`, pricing per token →
@@ -118,13 +117,13 @@ git diff against the generated file. `show` accepts either the bare id or
   When the listing omits `reasoning` and `supported_reasoning_levels` for a
   deployment, probe it the way the no-knob check below describes. If the
   levels change the output, override the model with an explicit
-  `thinkingLevelMap` (`qwen4-35b-a3b-uncensored` does) instead of advertising
+  `thinkingLevelMap` (`qwen4-35b-a3b` does) instead of advertising
   no thinking at all; if nothing changes, override `reasoning: false`.
   `maxTokens` stays at the provider default of 16384 because input has to fit in
   the rest of the slot window.
 - **gufo sampling.** When upstream documents recommended sampling, put the
   thinking-mode set in `samplingParams` and the non-thinking set under
-  `samplingParamsByThinkingLevel.off`. Only `qwen4-35b-a3b-uncensored` sets them
+  `samplingParamsByThinkingLevel.off`. Only `qwen4-35b-a3b` sets them
   today, in its override; they are model facts, so they do not go in
   `defaults`.
 - **No-knob models.** An entry that publishes `reasoning: true` with

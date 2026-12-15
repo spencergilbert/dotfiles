@@ -113,7 +113,7 @@
         },
         {
           "id": "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
-          "name": "DeepSeek V4.1 Flash",
+          "name": "DeepSeek V4.1 Flash 1017",
           "reasoning": true,
           "input": [
             "text",
@@ -332,20 +332,72 @@
             "xhigh": "xhigh",
             "max": "max"
           }
+        },
+        {
+          "id": "hf:Amazon-FMR/Ergo",
+          "name": "Ergo",
+          "reasoning": true,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 1,
+            "output": 3,
+            "cacheRead": 0.03,
+            "cacheWrite": 0
+          },
+          "contextWindow": 524288,
+          "maxTokens": 65536,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": "max"
+          }
+        },
+        {
+          "id": "hf:deepseek-ai/DeepSeek-V4.1-Flash-1214",
+          "name": "DeepSeek V4.1 Flash 1214",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "cost": {
+            "input": 0.6,
+            "output": 1.2,
+            "cacheRead": 0.03,
+            "cacheWrite": 0
+          },
+          "contextWindow": 524288,
+          "maxTokens": 65536,
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": "max"
+          }
         }
       ]
     },
     "gufo": {
-      "baseUrl": "http://desktop:8080/v1",
+      "baseUrl": "http://lab-0.local:8080/v1",
       "api": "openai-completions",
       "apiKey": "no-key",
       "models": [
         {
-          "id": "qwen4-35b-a3b-uncensored",
-          "name": "Qwen4 35B A3B Uncensored",
+          "id": "qwen4-35b-a3b",
+          "name": "Qwen4 35B A3B",
           "reasoning": true,
           "input": [
-            "text"
+            "text",
+            "image"
           ],
           "cost": {
             "input": 0,

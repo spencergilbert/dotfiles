@@ -31,7 +31,6 @@ const MODELS_JSON = resolve(REPO_ROOT, "pi/models.json");
 const SCHEMA = "https://pi.dev/schemas/models.schema.json";
 
 const SYNTHETIC_OVERRIDES = {
-  "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017": { name: "DeepSeek V4.1 Flash" },
   "hf:Qwen/Qwen3.8-27B": { name: "Qwen 3.8 27B" },
   "hf:openai/gpt-oss-120b": { name: "GPT-OSS 120B" },
 };
@@ -41,14 +40,15 @@ const GUFO_OVERRIDES = {
   // yields "35b a3b"; write it the way the upstream name is published instead.
   //
   // The listing omits reasoning and supported_reasoning_levels. Upstream
-  // documents off, low, high, and xhigh, and the live server agrees:
-  // identical requests that differ only in reasoning_effort report 0
-  // reasoning_tokens at off, 7 at low, 22 at high, and 32 at xhigh, while
-  // unlisted levels are accepted and quietly clamped onto a neighbor. Hide
+  // documents off, low, high, and xhigh, and the live server agrees: probing
+  // a reasoning-heavy prompt shows reasoning_tokens scaling with effort
+  // (44 at low, 109 at high, 137 at xhigh, 0 at off), while minimal,
+  // medium, and max are accepted and quietly clamped onto a neighbor. Hide
   // those instead of offering a duplicate, and take upstream's sampling
-  // recommendations: thinking mode by default, the non-thinking set at off.
-  "qwen4-35b-a3b-uncensored": {
-    name: "Qwen4 35B A3B Uncensored",
+  // recommendations for this base model: thinking mode by default, the
+  // non-thinking set at off.
+  "qwen4-35b-a3b": {
+    name: "Qwen4 35B A3B",
     thinkingLevelMap: {
       off: "off",
       minimal: null,
@@ -100,12 +100,12 @@ const PROVIDERS = [
     // A local server that starts and stops; an outage drops the provider from
     // the generated catalog instead of failing the whole refresh.
     optional: true,
-    baseUrl: "http://desktop:8080/v1",
+    baseUrl: "http://lab-0.local:8080/v1",
     api: "openai-completions",
     // The endpoint ignores credentials; the dummy key only satisfies Pi's
     // provider shape.
     apiKey: "no-key",
-    catalog: "http://desktop:8080/v1/models",
+    catalog: "http://lab-0.local:8080/v1/models",
     // No compat block: the local server is a plain openai-completions endpoint
     // and Pi needs no compatibility flags, request-body overrides, or plugin
     // for it (the loom serving framework's docs are at
