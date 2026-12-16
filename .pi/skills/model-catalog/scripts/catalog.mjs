@@ -15,6 +15,10 @@
  * Conventions cover the catalog fields; `overrides` below carries the manual
  * choices (names, local context/output limits, thinking maps). Edit those, not
  * pi/models.json.
+ *
+ * `generate` also writes pi/compaction.linux.json, deriving each props-driven
+ * provider's compaction reserve override from the live server ceiling so it
+ * tracks deployment swaps without hand edits.
  */
 
 import { spawnSync } from "node:child_process";
@@ -28,6 +32,7 @@ const SCRIPT_DIR = dirname(realpathSync(fileURLToPath(import.meta.url)));
 const SKILL_DIR = resolve(SCRIPT_DIR, "..");
 const REPO_ROOT = resolve(SKILL_DIR, "../../..");
 const MODELS_JSON = resolve(REPO_ROOT, "pi/models.json");
+const COMPACTION_JSON = resolve(REPO_ROOT, "pi/compaction.linux.json");
 const SCHEMA = "https://pi.dev/schemas/models.schema.json";
 
 const SYNTHETIC_OVERRIDES = {
@@ -106,6 +111,12 @@ const PROVIDERS = [
     // provider shape.
     apiKey: "no-key",
     catalog: "http://lab-0.local:8080/v1/models",
+    // The server root also serves a llama.cpp-style /props (not under /v1)
+    // reporting the loaded deployment's generation defaults, including the
+    // server's own max_tokens (n_predict) output ceiling; the /v1/models
+    // listing does not. maxTokens comes from there, never from context_length:
+    // input and output share the slot window.
+    props: "http://lab-0.local:8080/props",
     // No compat block: the local server is a plain openai-completions endpoint
     // and Pi needs no compatibility flags, request-body overrides, or plugin
     // for it (the loom serving framework's docs are at
@@ -114,12 +125,6 @@ const PROVIDERS = [
     // prompt policies, tools are accepted with or without `strict` (it only
     // passes through to the model program, never constrains generation), and
     // unknown request fields are accepted as extensions.
-    defaults: {
-      // The listing reports context_length as the whole slot window, and input
-      // plus output share it. Reserve most of the window for input locally
-      // rather than copying the window into maxTokens.
-      maxTokens: 16384,
-    },
     adapt: adaptGufo,
     overrides: GUFO_OVERRIDES,
   },
@@ -207,7 +212,7 @@ function adaptGufo(model) {
   };
 }
 
-async function fetchCatalog(provider) {
+async function fetchJson(provider, url) {
   const headers = {
     Accept: "application/json",
     "User-Agent": "pi-model-catalog/1",
@@ -217,25 +222,57 @@ async function fetchCatalog(provider) {
 
   let response;
   try {
-    response = await fetch(provider.catalog, {
+    response = await fetch(url, {
       headers,
       signal: AbortSignal.timeout(30_000),
     });
   } catch (cause) {
-    throw new Error(
-      `${provider.name}: ${provider.catalog} is unreachable (${cause.message})`,
-    );
+    throw new Error(`${provider.name}: ${url} is unreachable (${cause.message})`);
   }
   if (!response.ok) {
     throw new Error(
-      `${provider.name}: ${provider.catalog} returned ${response.status} ${response.statusText}`,
+      `${provider.name}: ${url} returned ${response.status} ${response.statusText}`,
     );
   }
-  const body = await response.json();
+  return response.json();
+}
+
+async function fetchCatalog(provider) {
+  const body = await fetchJson(provider, provider.catalog);
   if (!Array.isArray(body.data)) {
     throw new Error(`${provider.name}: response has no data array`);
   }
   return body.data;
+}
+
+/**
+ * gufo's /props reports the deployment's generation defaults. The server's
+ * own max_tokens (n_predict) is the output ceiling: input and output share
+ * the slot window, so the ceiling must stay the server's, not the window.
+ */
+/**
+ * The compaction reserve must cover one response's worth of output: compaction
+ * only starts when free context drops below it, and input plus output share
+ * the slot window. Derive it from the server's own ceiling rather than
+ * tracking it by hand: round up to the next 50K, with a step of slack when the
+ * ceiling already lands on one.
+ */
+function compactionReserveTokens(maxTokens) {
+  const step = 50_000;
+  const reserve = Math.ceil(maxTokens / step) * step;
+  return reserve === maxTokens ? reserve + step : reserve;
+}
+
+async function fetchPropsMaxTokens(provider) {
+  const props = await fetchJson(provider, provider.props);
+  const params = props?.default_generation_settings?.params ?? {};
+  const maxTokens = params.max_tokens ?? params.n_predict;
+  if (!Number.isSafeInteger(maxTokens) || maxTokens <= 0) {
+    throw new Error(
+      `${provider.name}: ${provider.props} reports no usable default_generation_settings max_tokens`,
+    );
+  }
+  return maxTokens;
 }
 
 function orderModels(provider, catalog, existing) {
@@ -259,9 +296,10 @@ function orderModels(provider, catalog, existing) {
   return ordered;
 }
 
-function buildModel(provider, raw) {
+function buildModel(provider, raw, propsMaxTokens) {
   const merged = {
     ...provider.defaults,
+    ...(propsMaxTokens === undefined ? {} : { maxTokens: propsMaxTokens }),
     ...provider.adapt(raw),
     ...(provider.overrides?.[raw.id] ?? {}),
   };
@@ -288,7 +326,7 @@ function buildModel(provider, raw) {
   return model;
 }
 
-function buildProvider(provider, catalog, existing) {
+function buildProvider(provider, catalog, existing, propsMaxTokens) {
   const ids = new Set(catalog.map((model) => model.id));
   for (const id of Object.keys(provider.overrides ?? {})) {
     if (!ids.has(id)) {
@@ -303,7 +341,7 @@ function buildProvider(provider, catalog, existing) {
   if (provider.apiKey) document.apiKey = provider.apiKey;
   if (provider.compat) document.compat = provider.compat;
   document.models = orderModels(provider, catalog, existing).map((raw) =>
-    buildModel(provider, raw),
+    buildModel(provider, raw, propsMaxTokens),
   );
   return document;
 }
@@ -311,8 +349,13 @@ function buildProvider(provider, catalog, existing) {
 async function buildDocument(existing, policy) {
   const providers = {};
   const unavailable = [];
+  // Derived compaction overrides, keyed `provider/modelId`. undefined means
+  // "leave the generated fragment alone": kept-outage blocks already match
+  // the fragment on disk. An object, possibly empty, is what generate writes.
+  let compactionOverrides;
   for (const provider of PROVIDERS) {
     let catalog;
+    let propsMaxTokens;
     try {
       catalog = await fetchCatalog(provider);
       // An empty local listing is a server with nothing loaded, not a catalog
@@ -323,12 +366,30 @@ async function buildDocument(existing, policy) {
           `${provider.name}: ${provider.catalog} returned no models (nothing loaded)`,
         );
       }
+      // A deployment that answers the listing but not /props is not a usable
+      // gufo: without its max_tokens the provider default would be invented.
+      if (provider.props) {
+        propsMaxTokens = await fetchPropsMaxTokens(provider);
+      }
     } catch (error) {
       if (!provider.optional) throw error;
       unavailable.push({ provider, error });
       continue;
     }
-    providers[provider.name] = buildProvider(provider, catalog, existing);
+    providers[provider.name] = buildProvider(
+      provider,
+      catalog,
+      existing,
+      propsMaxTokens,
+    );
+    if (propsMaxTokens !== undefined) {
+      compactionOverrides ??= {};
+      for (const model of catalog) {
+        compactionOverrides[`${provider.name}/${model.id}`] = {
+          reserveTokens: compactionReserveTokens(propsMaxTokens),
+        };
+      }
+    }
   }
 
   if (unavailable.length && !policy) {
@@ -340,6 +401,9 @@ async function buildDocument(existing, policy) {
 
   for (const { provider, error } of unavailable) {
     if (policy === "retired") {
+      // The retired provider's overrides go away with it; generate still needs
+      // a fragment to write (the mise entry requires the source to exist).
+      compactionOverrides ??= {};
       console.warn(`${error.message}; leaving ${provider.name} out (retired)`);
       continue;
     }
@@ -353,6 +417,10 @@ async function buildDocument(existing, policy) {
       `${error.message}; keeping ${previous.models.length} existing ${provider.name} models (temporary outage)`,
     );
     providers[provider.name] = previous;
+    // The kept block matches the fragment already on disk; leave it be.
+    console.warn(
+      `pi/compaction.linux.json left as-is to match the kept ${provider.name} block`,
+    );
   }
 
   // Kept blocks are attached after the loop, so order the document by the
@@ -361,7 +429,7 @@ async function buildDocument(existing, policy) {
   for (const provider of PROVIDERS) {
     if (providers[provider.name]) ordered[provider.name] = providers[provider.name];
   }
-  return { $schema: SCHEMA, providers: ordered };
+  return { document: { $schema: SCHEMA, providers: ordered }, compactionOverrides };
 }
 
 function render(document) {
@@ -527,12 +595,21 @@ async function main() {
   }
 
   const current = readCurrent();
-  const document = await buildDocument(current, policy);
+  const { document, compactionOverrides } = await buildDocument(current, policy);
   switch (command) {
     case "diff":
       return showDiff(document, current);
     case "generate":
       generate(document);
+      if (compactionOverrides !== undefined) {
+        writeFileSync(
+          COMPACTION_JSON,
+          render({ compaction: { modelOverrides: compactionOverrides } }),
+        );
+        console.log(
+          `wrote pi/compaction.linux.json: ${Object.keys(compactionOverrides).length} model override(s)`,
+        );
+      }
       return 0;
     case "list":
       list(document);
