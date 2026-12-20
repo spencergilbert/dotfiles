@@ -392,6 +392,37 @@
       "apiKey": "no-key",
       "models": [
         {
+          "id": "nemochonk-nano-95b-a7b",
+          "name": "NemoChonk Nano 95B A7B",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 1048576,
+          "maxTokens": 393216,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": "high",
+            "xhigh": null,
+            "max": "max"
+          },
+          "samplingParams": {
+            "temperature": 1,
+            "top_p": 1,
+            "min_p": 0.005
+          }
+        },
+        {
           "id": "qwen4-35b-a3b",
           "name": "Qwen4 35B A3B",
           "reasoning": true,
