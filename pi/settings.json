@@ -7,8 +7,7 @@
   ],
   "defaultThinkingLevel": "medium",
   "packages": [
-    "https://github.com/earendil-works/pi-review",
-    "npm:@brainrot.xyz/pi-pkg"
+    "https://tangled.org/spencergilbert.dev/pi-pkg"
   ],
   "notices": {
     "cacheMisses": false,
