@@ -1,10 +1,10 @@
 {
   "compaction": {
     "modelOverrides": {
-      "gufo/nemochonk-nano-95b-a7b": {
+      "lemonade/nemochonk-nano-95b-a7b": {
         "reserveTokens": 400000
       },
-      "gufo/qwen4-35b-a3b": {
+      "lemonade/Qwen4-35B-A3B-Gufo": {
         "reserveTokens": 400000
       }
     }

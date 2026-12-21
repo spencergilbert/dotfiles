@@ -6,9 +6,8 @@
     "opencode-go/gemini-4-argon",
     "opencode-go/kimi-k3.1-pro",
     "deepseek/deepseek-flash",
-    "gufo/**",
+    "lemonade/**",
     "radius/deepseek-v4.1-flash",
-    "radius/kimi-k3.1-pro",
-    "synthetic/**"
+    "radius/kimi-k3.1-pro"
   ]
 }
