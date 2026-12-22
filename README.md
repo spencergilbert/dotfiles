@@ -61,8 +61,9 @@ and the `pi/auth.*.json` keys are merged into `auth.json` so `/login` and
 server, so the overlay can merge its private servers alongside it. A
 `[bootstrap.hooks.pre-dotfiles]` hook seeds `auth.json` at 0600 before the
 merge touches it. `pi/models.json` and `pi/compaction.linux.json` are
-hand-maintained for the local Lemonade server; the model-catalog skill carries
-the invariants. The `.pi/` directory is deliberately not linked anywhere: Pi picks
+hand-maintained for the local Lemonade server and the temporary Synthetic
+provider; the model-catalog skill carries the invariants. The `.pi/` directory
+is deliberately not linked anywhere: Pi picks
 it up as the project-local config of this repo, so those skills load only when
 the working directory is `~/.dotfiles` — and `plan-audit` and `model-catalog`
 are personal tooling, not something to install on every machine that clones

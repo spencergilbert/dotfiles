@@ -8,6 +8,7 @@
     "deepseek/deepseek-flash",
     "lemonade/**",
     "radius/deepseek-v4.1-flash",
-    "radius/kimi-k3.1-pro"
+    "radius/kimi-k3.1-pro",
+    "synthetic/**"
   ]
 }

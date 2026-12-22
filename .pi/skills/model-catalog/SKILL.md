@@ -6,11 +6,13 @@ description: Hand-maintain pi/models.json and pi/compaction.linux.json for the l
 # Model catalog
 
 `pi/models.json` and `pi/compaction.linux.json` are hand-edited; there is no
-generator. The catalog has one provider: `lemonade`, the local
+generator. The catalog has two providers: `lemonade`, the local
 OpenAI-compatible server at `http://lab-0.local:8080/v1` (Lemonade Server),
-which serves whatever checkpoint is loaded. A generator (`catalog.mjs`) and a
-Synthetic provider used to exist; both are gone because hand-editing proved
-simpler. They live in git history if churn ever demands them back.
+which serves whatever checkpoint is loaded, and `synthetic`, a hosted
+provider at `https://api.synthetic.new/openai/v1` whose access is temporary
+and lapses in a couple of weeks. A generator (`catalog.mjs`) used to exist;
+it is gone because hand-editing proved simpler. It lives in git history if
+churn ever demands it back.
 
 `pi/models.json` is symlinked into `~/.config/pi/models.json`, so opening
 `/model` reloads it. `pi/compaction.linux.json` is merged into
@@ -28,6 +30,16 @@ Run `mise dot apply` after editing either settings source.
   is at <https://lemonade-server.ai/docs/integrations/pi/>. This catalog
   follows it, plus `supportsReasoningEffort: true`, which the server honors
   for the reasoning knob.
+
+## Synthetic
+
+Synthetic's `GET /v1/models` publishes everything the catalog needs:
+`context_length`, `max_output_length`, `reasoning_parameters.efforts`,
+`input_modalities`, and per-token `pricing` (multiply by 1e6 for the
+catalog's per-million cost). Verify against the listing before editing. The
+key lives at `op://Developer/Pi/synthetic`, wired through
+`pi/auth.linux.json`. When access lapses, drop the provider block, its auth
+entry, and `synthetic/**` from `pi/settings.linux.json` in one commit.
 
 ## Invariants
 
@@ -58,14 +70,15 @@ Run `mise dot apply` after editing either settings source.
    zero cost (local and free), `contextWindow` from the listing, `maxTokens`
    from the output ceiling.
 3. Update `pi/compaction.linux.json` if a ceiling changed.
-4. Confirm `pi/settings.linux.json` still carries `lemonade/**` in
-   `enabledModels`.
+4. Confirm `pi/settings.linux.json` still carries `lemonade/**` (and
+   `synthetic/**` while it lives) in `enabledModels`.
 5. Validate and apply:
 
 ```bash
 jq -e . pi/models.json pi/compaction.linux.json >/dev/null
 jq -r '.providers | to_entries[] | .key as $p | .value.models[].id | "\($p)/\(.)"' pi/models.json | sort | uniq -d
 pi --list-models lemonade
+pi --list-models synthetic
 mise dot diff && mise dot apply
 ```
 
