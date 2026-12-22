@@ -4,7 +4,7 @@
       "lemonade/nemochonk-nano-95b-a7b": {
         "reserveTokens": 400000
       },
-      "lemonade/Qwen4-35B-A3B-Gufo": {
+      "lemonade/qwen4-35b-a3b": {
         "reserveTokens": 400000
       }
     }
