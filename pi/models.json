@@ -43,7 +43,7 @@
           }
         },
         {
-          "id": "Qwen4-35B-A3B-Gufo",
+          "id": "qwen4-35b-a3b",
           "name": "Qwen4 35B A3B",
           "reasoning": true,
           "input": [
