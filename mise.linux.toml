@@ -12,6 +12,7 @@ run = "mise run setup-dnf-repos"
 [tools]
 glab = "latest"
 "go:github.com/alyraffauf/tg/cmd/tg" = "latest"
+"github:lxc/incus" = { version = "7.8.0", asset_pattern = "bin.linux.incus.x86_64", format = "raw", bin = "incus" }
 
 [dotfiles]
 # NB: absolute sources only (see note in mise.toml).
