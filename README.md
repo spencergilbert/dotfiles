@@ -28,6 +28,7 @@ the Tangled, GitLab, and GitHub mirrors.
 | `bin/` | helper scripts on `~/.local/bin` |
 | `git/` | `config`, `ignore`, `allowed_signers` |
 | `ghostty/`, `bat/`, `nvim/` | terminal and editor config |
+| `maki/` | Maki agent config: `init.lua`, MCP servers, permissions, and local provider |
 | `pi/` | Pi settings, models, MCP servers, and per-OS keys |
 | `.pi/` | Pi artifacts scoped to this repo — skills that load only when working inside `~/.dotfiles` |
 | `ssh/conf.d/` | ssh config fragments included from `~/.ssh/config` |

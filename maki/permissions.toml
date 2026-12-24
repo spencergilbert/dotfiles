@@ -1,0 +1,8 @@
+# Keep this global list small and read-only; project rules belong in .maki/permissions.toml.
+[bash]
+allow = [
+    "git status *",
+    "git diff *",
+    "git log *",
+    "git show *",
+]
