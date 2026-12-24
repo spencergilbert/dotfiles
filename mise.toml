@@ -40,6 +40,7 @@ run = "mise run configure-forge-remotes"
 "~/.config/mise/config.toml" = { source = "~/.dotfiles/mise.toml" }
 "~/.config/mise/miserc.toml" = { source = "~/.dotfiles/.miserc.toml" }
 "~/.config/nvim/" = { source = "~/.dotfiles/nvim/" }
+"~/.config/nono/profiles/pi-local.json" = { source = "~/.dotfiles/nono/profiles/pi-local.json" }
 "~/.config/pi/AGENTS.md" = { source = "~/.dotfiles/shared/AGENTS.md" }
 "~/.config/pi/mcp.json/base" = { source = "~/.dotfiles/pi/mcp.json", merge = true }
 "~/.config/pi/models.json" = { source = "~/.dotfiles/pi/models.json" }
@@ -66,6 +67,7 @@ go = "latest"
 jj = "latest"
 neovim = "latest"
 node = "lts"
+"github:nolabs-ai/nono" = "latest"
 pi = "latest"
 ripgrep = "latest"
 starship = "latest"

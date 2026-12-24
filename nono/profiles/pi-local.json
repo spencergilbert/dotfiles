@@ -1,0 +1,69 @@
+{
+  "extends": "nolabs-ai/pi",
+  "meta": {
+    "name": "pi-local",
+    "description": "Pi on this machine: official pack + mise toolchain + agent-dir grants + 1Password-backed credential injection for opencode-go/deepseek"
+  },
+  "groups": {
+    "include": [
+      "mise_manager",
+      "linux_temp_read"
+    ]
+  },
+  "workdir": {
+    "access": "readwrite"
+  },
+  "filesystem": {
+    "allow": [
+      "$HOME/.config/pi",
+      "$HOME/.local/state/pi"
+    ],
+    "read": [],
+    "read_file": [
+      "$HOME/.dotfiles/pi/models.json",
+      "$HOME/.dotfiles/shared/AGENTS.md"
+    ]
+  },
+  "network": {
+    "credentials": [
+      "opencode-go",
+      "deepseek"
+    ],
+    "custom_credentials": {
+      "opencode-go": {
+        "upstream": "https://opencode.ai/inference/go",
+        "credential_key": "cmd://opencode_go",
+        "inject_header": "Authorization",
+        "credential_format": "Bearer {}",
+        "env_var": "OPENCODE_API_KEY"
+      },
+      "deepseek": {
+        "upstream": "https://api.deepseek.com",
+        "credential_key": "cmd://deepseek",
+        "inject_header": "Authorization",
+        "credential_format": "Bearer {}",
+        "env_var": "DEEPSEEK_API_KEY"
+      }
+    }
+  },
+  "credential_capture": {
+    "opencode_go": {
+      "command": [
+        "op",
+        "read",
+        "op://Developer/Pi/opencode-go"
+      ],
+      "timeout_secs": 5,
+      "ttl_secs": 900
+    },
+    "deepseek": {
+      "command": [
+        "op",
+        "read",
+        "op://Developer/Pi/deepseek"
+      ],
+      "timeout_secs": 5,
+      "ttl_secs": 900
+    }
+  }
+}

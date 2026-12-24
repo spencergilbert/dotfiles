@@ -1,0 +1,27 @@
+#!/usr/bin/env fish
+#
+# nopi — pi inside the nono sandbox (pi-local profile).
+#
+#   nopi                       interactive pi, sandboxed
+#   nopi -p "prompt"           one-shot, sandboxed
+#   nopi --model <provider/id> ...
+#
+# Everything after nopi goes to pi. The sandbox is the point: if nono or the
+# profile is missing, this fails loudly rather than running pi unconfined —
+# plain `pi` remains the un-sandboxed path, on purpose.
+#
+# Credential routes (opencode-go, deepseek) swap 1Password-sourced keys in at
+# nono's proxy; the real keys never enter the sandbox. The profile lives in
+# dotfiles: ~/.dotfiles/nono/profiles/pi-local.json.
+
+if not command -q nono
+    echo "nopi: nono not found on PATH — install via mise (github:nolabs-ai/nono)" >&2
+    exit 1
+end
+
+if not test -e "$HOME/.config/nono/profiles/pi-local.json"
+    echo "nopi: pi-local profile not linked — run mise dot apply (source: ~/.dotfiles/nono/profiles/pi-local.json)" >&2
+    exit 1
+end
+
+exec nono run --profile pi-local -- pi $argv
