@@ -9,9 +9,12 @@ idiomatic_version_file_enable_tools = ["node", "pnpm", "rust"]
 [settings.dotfiles]
 root = "~/.dotfiles"
 
+[bootstrap.directories."~/.ssh/sockets"]
+mode = "0700"
+os = "unix"
+
 [bootstrap.hooks.pre-dotfiles]
 run = """
-mkdir -p -m 700 $HOME/.ssh/sockets
 # pi's auth.json is merged into, never replaced (see the entries in the os
 # configs), so its 0600 comes from a permissions entry that only applies to a
 # file that already exists. Seed one privately so a fresh machine never holds a
