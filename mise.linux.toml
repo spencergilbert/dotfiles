@@ -1,3 +1,6 @@
+[bootstrap.ssh.authorized_keys.spencer]
+key_files = ["~/.dotfiles/ssh/authorized_keys"]
+
 [tools]
 glab = "latest"
 "go:github.com/alyraffauf/tg/cmd/tg" = "latest"
@@ -17,7 +20,6 @@ glab = "latest"
 # Hand-edited with the model catalog: the compaction reserve must cover one
 # response's output, because input and output share the server's slot window.
 "~/.config/pi/settings.json/compaction" = { source = "~/.dotfiles/pi/compaction.linux.json", merge = true }
-"~/.ssh/authorized_keys" = { source = "~/.dotfiles/ssh/authorized_keys" }
 
 # 1Password SSH agent config. Linked (default mode) so hand-edits to the live
 # file land in the repo. The ordering inside offers `lab` first so ansible@
