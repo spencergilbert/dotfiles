@@ -37,9 +37,6 @@ run = "mise run configure-forge-remotes"
 "~/.config/git/config" = { source = "~/.dotfiles/git/config", mode = "template" }
 "~/.config/git/ignore" = { source = "~/.dotfiles/git/ignore" }
 "~/.config/jj/config.toml" = { source = "~/.dotfiles/jj/config.toml" }
-# Maki writes permissions/mcp/providers through a symlink, so symlink-each
-# keeps those edits in the repo and leaves runtime files unlinked in the config dir.
-"~/.config/maki/" = { source = "~/.dotfiles/maki/", mode = "symlink-each" }
 "~/.config/mise/config.toml" = { source = "~/.dotfiles/mise.toml" }
 "~/.config/mise/miserc.toml" = { source = "~/.dotfiles/.miserc.toml" }
 "~/.config/nvim/" = { source = "~/.dotfiles/nvim/" }
