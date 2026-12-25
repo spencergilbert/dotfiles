@@ -1,4 +1,4 @@
-min_version = { soft = "2026.8.16" }
+min_version = { soft = "2026.12.18" }
 # Login shell is intentionally POSIX (/bin/bash) — do not adopt [bootstrap.user] login_shell.
 
 [settings]
