@@ -30,6 +30,7 @@ the Tangled, GitLab, and GitHub mirrors.
 | `ghostty/`, `bat/`, `nvim/` | terminal and editor config |
 | `pi/` | Pi settings, models, MCP servers, and per-OS keys |
 | `.pi/` | Pi artifacts scoped to this repo — skills that load only when working inside `~/.dotfiles` |
+| `nono/` | nono sandbox profile for Pi (`pi-local.json`) |
 | `ssh/conf.d/` | ssh config fragments included from `~/.ssh/config` |
 | `shared/AGENTS.md` | single copy of the agent instructions |
 | `.mise/tasks/` | repo tasks (`configure-forge-remotes`, `setup-dnf-repos`) |
@@ -57,8 +58,8 @@ identity:
 overlay. Pi is managed with merges rather than copies: `pi/settings.json` and
 `pi/mcp.json` are merged as `base`, the per-OS `pi/settings.*.json` as `shared`,
 and the `pi/auth.*.json` keys are merged into `auth.json` so `/login` and
-`/logout` can still write it. The MCP base carries only the shared `grafana`
-server, so the overlay can merge its private servers alongside it. A
+`/logout` can still write it. The MCP base carries the shared `grafana` and
+`kagi` servers, so the overlay can merge its private servers alongside it. A
 `[bootstrap.hooks.pre-dotfiles]` hook seeds `auth.json` at 0600 before the
 merge touches it. `pi/models.json` and `pi/compaction.linux.json` are
 hand-maintained for the local Lemonade server and the temporary Synthetic
