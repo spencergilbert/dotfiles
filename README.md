@@ -33,7 +33,7 @@ the Tangled, GitLab, and GitHub mirrors.
 | `nono/` | nono sandbox profile for Pi (`pi-local.json`) |
 | `ssh/conf.d/` | ssh config fragments included from `~/.ssh/config` |
 | `shared/AGENTS.md` | single copy of the agent instructions |
-| `.mise/tasks/` | repo tasks (`configure-forge-remotes`, `setup-dnf-repos`) |
+| `.mise/tasks/` | repo tasks (`configure-forge-remotes`) |
 
 Two conventions worth knowing before editing:
 
