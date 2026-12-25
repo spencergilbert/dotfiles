@@ -3,7 +3,8 @@
   "theme": "system",
   "quietStartup": "header",
   "defaultTools": [
-    "+codemode"
+    "+codemode",
+    "+grep"
   ],
   "defaultThinkingLevel": "medium",
   "packages": [
