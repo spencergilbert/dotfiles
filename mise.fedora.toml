@@ -1,0 +1,31 @@
+[bootstrap.dnf.repos]
+ghostty = { copr = "scottames/ghostty" }
+
+[bootstrap.files."/etc/yum.repos.d/1password.repo"]
+phase = "pre-packages"
+owner = "root"
+group = "root"
+mode = "0644"
+on_change = "sudo rpm --import https://downloads.1password.com/linux/keys/1password.asc"
+content = """
+# This file is automatically added and configured by the 1Password package. Modifications may be overwritten.
+[1password]
+name=1Password Stable Channel
+baseurl=https://downloads.1password.com/linux/rpm/stable/$basearch
+enabled=1
+gpgcheck=1
+#repo_gpgcheck=1
+gpgkey=https://downloads.1password.com/linux/keys/1password.asc
+"""
+
+[bootstrap.packages]
+"dnf:1password" = "latest"
+"dnf:1password-cli" = "latest"
+"dnf:cmake" = "latest"
+"dnf:fish" = "latest"
+"dnf:gcc" = "latest"
+"dnf:ghostty" = "latest"
+
+[dotfiles]
+# NB: absolute sources only (see note in mise.toml).
+"~/.config/mise/config.fedora.toml" = { source = "~/.dotfiles/mise.fedora.toml" }
