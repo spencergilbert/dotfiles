@@ -35,9 +35,9 @@ run = "mise run configure-forge-remotes"
 "~/.bashrc.d/" = { source = "~/.dotfiles/bashrc.d/", mode = "symlink-each" }
 "~/.config/bat/" = { source = "~/.dotfiles/bat/" }
 "~/.config/fish/" = { source = "~/.dotfiles/fish/", mode = "symlink-each" }
-"~/.config/ghostty/config.ghostty" = { source = "~/.dotfiles/ghostty/config.ghostty", mode = "template" }
-"~/.config/git/allowed_signers" = { source = "~/.dotfiles/git/allowed_signers", mode = "template" }
-"~/.config/git/config" = { source = "~/.dotfiles/git/config", mode = "template" }
+"~/.config/ghostty/config.ghostty" = { source = "~/.dotfiles/ghostty/config.ghostty" }
+"~/.config/git/allowed_signers" = { source = "~/.dotfiles/git/allowed_signers" }
+"~/.config/git/config" = { source = "~/.dotfiles/git/config" }
 "~/.config/git/ignore" = { source = "~/.dotfiles/git/ignore" }
 "~/.config/jj/config.toml" = { source = "~/.dotfiles/jj/config.toml" }
 "~/.config/mise/config.toml" = { source = "~/.dotfiles/mise.toml" }
