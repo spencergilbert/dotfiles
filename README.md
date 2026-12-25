@@ -33,7 +33,8 @@ the Tangled, GitLab, and GitHub mirrors.
 | `.pi/` | Pi artifacts scoped to this repo — skills that load only when working inside `~/.dotfiles` |
 | `nono/` | nono sandbox profile for Pi (`pi-local.json`) |
 | `ssh/conf.d/` | ssh config fragments included from `~/.ssh/config` |
-| `shared/AGENTS.md` | single copy of the agent instructions |
+| `AGENTS.md` | repo-local agent instructions, including the `mise dot` workflow |
+| `shared/AGENTS.md` | global agent instructions, linked to `~/.config/pi/AGENTS.md` |
 | `.mise/tasks/` | repo tasks (`configure-forge-remotes`) |
 
 Two conventions worth knowing before editing:
