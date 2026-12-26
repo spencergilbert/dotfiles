@@ -2,13 +2,10 @@
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
   "enabledModels": [
-    "opencode-go/deepseek-v4.1-flash",
-    "opencode-go/gemini-4-argon",
-    "opencode-go/kimi-k3.1-pro",
-    "deepseek/deepseek-flash",
+    "opencode-go/**",
+    "deepseek/**",
     "lemonade/**",
-    "radius/deepseek-v4.1-flash",
-    "radius/kimi-k3.1-pro",
+    "radius/**",
     "synthetic/**"
   ]
 }
