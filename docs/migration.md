@@ -1,6 +1,6 @@
 # Migration: dotfiles repository to global mise workstation configuration
 
-Status: **in progress; laptop cutover complete; desktop and work Mac pending**
+Status: **in progress; laptop cutover complete; work Mac pending (arm64, next week)**
 
 This is the runbook for moving the public `dotfiles` repository's live
 deployment from `~/.dotfiles` to a checkout at `~/.config/mise` on the personal
@@ -36,7 +36,6 @@ Initial direct-migration public layout (preserve the existing top-level sources)
 ├── config.desktop.toml         # only actual desktop differences
 ├── config.laptop.toml          # add only when an actual laptop delta exists
 ├── miserc.toml                 # auto_env = true
-├── bin/
 ├── fish/
 ├── git/
 ├── nvim/
@@ -89,7 +88,7 @@ Do not create capability modules, environment sets, or per-application public
 - Omit the rarely used `nono` tool and profile from the initial base; re-evaluate
   Pi sandboxing separately later.
 - Omit the `bin/` helper scripts and their `~/.local/bin/` deployment entry from
-  the initial base; the old checkout remains available for reference.
+  the initial base.
 - Omit the shared global `AGENTS.md`; Pi's default system prompt already directs
   agents to the bundled documentation and to read it before harness changes.
 - Keep `gcc` in the Fedora packages for now; `nvim-treesitter` still compiles
@@ -118,25 +117,16 @@ Do not create capability modules, environment sets, or per-application public
   synchronization during the initial migration. The optional post-migration sequence
   below starts local-only and requires separate approval for watching or sharing.
 
-## Current-state facts and preservation requirements
+## Laptop state after cutover
 
-As observed on the current laptop:
-
-- `~/.dotfiles` is a clean `main` checkout and is the source of the active public
-  configuration.
-- `~/.config/mise` is an ordinary directory, not a Git checkout.
-- These entries are symlinks into `~/.dotfiles`:
-  - `config.toml`
-  - `config.linux.toml`
-  - `config.fedora.toml`
-  - `miserc.toml`
-- `~/.config/mise/config.local.toml` is a real, machine-local file. It documents
-  the dotfile history experiment and currently tracks `~/.bashrc`. Preserve it;
-  do not accidentally replace it with a symlink or commit its machine-local
-  contents without an explicit decision.
-- The existing `~/.bashrc` tracking history belongs to mise's local state, not
-  the public dotfile source repository. Dotfile unapply does not remove tracked
-  history.
+- `~/.config/mise` is a clean checkout of the existing public `dotfiles`
+  repository at or after migration commit `3fd0a36`; old rollback commit
+  `5f6b557` remains in its history and on the mirrors.
+- The old `~/.dotfiles` checkout and pre-workstation config backup were removed
+  after laptop verification by explicit decision. The old layout remains
+  recoverable from commit `5f6b557` in `dotfiles` history.
+- The `~/.bashrc` tracking declaration was not restored into the new checkout.
+  Local mise history remains in `~/.local/state/mise/history`.
 - Pi's live `auth.json` is application-writable and receives merged keys. Do not
   print, commit, copy into the public source tree, or casually delete it.
 - `mise dot unapply` leaves merged keys and permissions-only entries alone. This
@@ -149,8 +139,8 @@ As observed on the current laptop:
 1. Finish and review the new repository before unapplying the old one.
 2. Preview every destructive operation. Review conflicts rather than adding
    `--force` or `--yes` reflexively.
-3. Keep the old `~/.dotfiles` checkout and the pre-migration backup until all
-   three machine compositions have been verified.
+3. Keep rollback state until a machine's cutover is verified, unless an explicit
+   decision removes it; old commits remain available in `dotfiles` Git history.
 4. Do not move or delete the old repository while live configuration still
    symlinks to it.
 5. Do not run the old and new dotfile apply operations concurrently or let them
@@ -165,9 +155,8 @@ As observed on the current laptop:
 
 - [x] Choose and record the public repository URL as
       `PUBLIC_DOTFILES_URL=https://tangled.org/spencergilbert.dev/dotfiles`.
-- [x] Stage the migration in a separate checkout at
-      `~/src/tangled.org/spencergilbert.dev/workstation`. Do not create it at
-      `~/.config/mise` yet.
+- [x] Stage the migration in a separate temporary checkout. Do not create it at
+      `~/.config/mise` yet; the staging checkout was removed after cutover.
 - [x] Revise the initial `config.toml` draft from `files/...` sources to the direct
       top-level layout before copying any application sources.
 - [x] Add `config.toml`, `miserc.toml`, and the required platform files.
@@ -213,11 +202,11 @@ As observed on the current laptop:
 
 Run previews from `$HOME`, not from inside the old or new project, so the test
 exercises global configuration discovery. Temporarily point `MISE_CONFIG_DIR`
-at the development checkout:
+at a separate migration checkout:
 
 ```bash
 cd "$HOME"
-export MISE_CONFIG_DIR="$HOME/src/tangled.org/spencergilbert.dev/workstation"
+export MISE_CONFIG_DIR=/path/to/separate-migration-checkout
 ```
 
 Verify loaded files before looking at changes:
@@ -265,27 +254,14 @@ Perform these steps in one attended shell session. Do not start with `--force`.
 
 ### Capture and preserve
 
-- [ ] Confirm old repository changes are either committed or intentionally
-      preserved outside the migration:
-
-      ```bash
-      git -C ~/.dotfiles status --short --branch
-      ```
-
-- [ ] Capture current state for comparison:
-
-      ```bash
-      mise bootstrap status
-      mise dot status
-      ```
-
-- [ ] Preserve a copy of this runbook outside the live config directory if it is
-      not already in the new development checkout.
-- [ ] Ensure `~/.config/mise/config.local.toml` and the Pi live state remain in
-      place until the directory-wide backup step. Do not print credential files.
+- [x] Confirm old repository changes are either committed or intentionally
+      preserved outside the migration.
+- [x] Capture current state for comparison.
+- [x] Preserve a copy of this runbook in `docs/migration.md`.
+- [x] Keep Pi live state in place through the cutover. Do not print credential files.
 - [x] Do not restore `~/.bashrc` tracking into the new checkout; the new base
       writes its native activation block into `~/.bashrc`, and the old
-      `config.local.toml` stays only in the backup.
+      `config.local.toml` was not restored into the new checkout.
 
 ### Unapply the old deployment while it is still intact
 
@@ -313,7 +289,9 @@ Then, if the preview is understood:
 mise dot unapply
 ```
 
-Do not delete `~/.dotfiles`; it is required for rollback.
+The old `~/.dotfiles` checkout and `~/.config/mise.pre-workstation-*` backup were
+kept through verification on the laptop and then removed explicitly after
+cutover. Rollback now uses commit `5f6b557` from `dotfiles` history.
 
 ### Move the old global config aside and adopt the new repository
 
@@ -357,24 +335,25 @@ mise dot status
 mise dot diff
 ```
 
-- [ ] Only the intended base/platform/host configuration is active.
-- [ ] `git status` in `~/.config/mise` is clean except for ignored local files.
-- [ ] `miserc.local.toml`, when present, selects only the intended host profile.
-- [ ] No live managed symlink points into `~/.dotfiles`.
-- [ ] Shell startup, Git/signing, SSH client configuration, editor, terminal, and
+- [x] Only the intended base/platform/host configuration is active.
+- [x] `git status` in `~/.config/mise` is clean except for ignored local files.
+- [x] `miserc.local.toml`, when present, selects only the intended host profile.
+- [x] No live managed symlink points into `~/.dotfiles`.
+- [x] Shell startup, Git/signing, SSH client configuration, editor, terminal, and
       Pi start normally.
-- [ ] `ssh -G` produces the intended effective client configuration.
-- [ ] Pi settings/model client configuration are correct and `auth.json` remains
+- [x] `ssh -G` produces the intended effective client configuration.
+- [x] Pi settings/model client configuration are correct and `auth.json` remains
       private with mode `0600`; do not display its contents.
-- [ ] 1Password-backed references work after the normal interactive sign-in;
+- [x] 1Password-backed references work after the normal interactive sign-in;
       absence of an unlocked vault is not a reason to put secrets in Git.
-- [ ] A second `mise bootstrap` is idempotent apart from explicitly designed
-      informational/hook output.
-- [ ] Daily edit/commit/push and `mise bootstrap --update` workflows work.
+- [x] A second full `mise bootstrap` is idempotent.
+- [x] Daily edit/commit/push and `mise bootstrap --update` workflows work.
 
-## Phase 4: cut over the personal desktop
+## Phase 4: personal desktop
 
-Do not assume the desktop's current state matches the laptop.
+No desktop-specific configuration delta is currently identified; use the base
+configuration unless a real difference is added. Do not assume the desktop's
+current state matches the laptop.
 
 - [ ] Record its existing repository, global config, local config, overlays, and
       uncommitted changes.
@@ -411,8 +390,8 @@ Do not assume the desktop's current state matches the laptop.
       requirement to discard its current path.
 - [ ] Ensure the public base bootstraps on macOS without Linux/Fedora-only paths,
       programs, packages, or credential references becoming active.
-- [ ] Confirm the work Mac architecture matches the committed lockfile platforms
-      (`linux-x64`, `macos-arm64`); regenerate lockfiles if it is Intel.
+- [x] Confirm the work Mac architecture is arm64, matching the committed
+      lockfile platforms (`linux-x64`, `macos-arm64`); no regeneration needed.
 - [ ] Restructure the private checkout as a `conf.d` folder: `mise.toml`,
       `mise.macos.toml` as needed, and private source files alongside them.
 - [ ] Create the ignored link only on the work machine:
@@ -481,35 +460,43 @@ cutover or a package/tool upgrade pass.
 
 ## Rollback on either personal machine
 
-Rollback restores the old deployment; it does not require deleting packages or
-rewriting credential stores.
+Rollback restores the legacy layout from commit `5f6b557` in the existing
+`dotfiles` repository; it does not require deleting packages or rewriting
+credential stores.
 
 1. Stop and preserve diagnostics. Do not repeatedly apply both configurations.
-2. Preview removal of the new deployment:
+2. Preview and run removal of the new deployment:
 
    ```bash
    mise dot unapply --dry-run
+   mise dot unapply
    ```
 
-3. Review and run `mise dot unapply` if the targets are correct. Leave tracked
-   history and application-writable merged state alone.
-4. Move the new `~/.config/mise` checkout aside rather than deleting it.
-5. Move the recorded `~/.config/mise.pre-workstation-*` backup back to
-   `~/.config/mise`, including its real `config.local.toml` and old symlinks.
-6. Ensure the old `~/.dotfiles` checkout is still present and trusted, then run
-   the old configuration without updating it first:
+   Leave tracked history and application-writable merged state alone.
+3. Move the current `~/.config/mise` checkout aside rather than deleting it.
+4. Restore the old layout at its required absolute path:
 
    ```bash
+   git clone https://tangled.org/spencergilbert.dev/dotfiles ~/.dotfiles
+   git -C ~/.dotfiles checkout 5f6b557
+   ```
+
+5. Preview and apply the old configuration, reviewing its hooks first:
+
+   ```bash
+   mkdir -p ~/.config/mise
    mise trust ~/.dotfiles
+   mise -C ~/.dotfiles bootstrap --dry-run
    mise -C ~/.dotfiles bootstrap --yes
    ```
 
-7. Verify old symlinks, shell/Git/SSH behavior, and Pi permissions. Only after
+   Pay particular attention to the old `bootstrap.ssh.authorized_keys` entry and
+   the `configure-forge-remotes` final hook.
+6. Verify old symlinks, shell/Git/SSH behavior, and Pi permissions. Only after
    recovery is complete should the failed new checkout be changed or removed.
 
-If the old dotfile sources or declarations have been deleted before unapply,
-stop: rollback can no longer rely on mise identifying everything it owns. This
-is why the old checkout is retained.
+The old `config.local.toml` tracking declaration was removed with the backup;
+local mise history remains available if tracking is restored intentionally.
 
 ## Routine operation after migration
 
@@ -522,22 +509,23 @@ is why the old checkout is retained.
 - Use `mise bootstrap --update --upgrade` only for an intentional upgrade pass.
 - Keep `config.local.toml`, `config.*.local.toml`, and `miserc.local.toml`
   machine-local.
-- Do not run the old `~/.dotfiles/install.sh` after cutover.
+- The old layout remains available at commit `5f6b557` in this repository's
+  history if rollback is needed.
 
 ## Completion and cleanup
 
 The optional post-migration refactor sequence is not part of initial migration
 completion.
 
-- [ ] Laptop, desktop, and work Mac have all passed their verification checks.
-- [ ] Both fresh/adopt and existing-machine/update paths are documented in the
-      new public README.
+- [x] Laptop passed verification; desktop has no separate configuration delta.
+- [ ] Work Mac passed verification (arm64; planned next week).
+- [x] Both fresh/adopt and existing-machine/update paths are documented in the
+      public README.
 - [ ] Private work setup documents creation of its one overlay link.
-- [ ] No managed live files point into the old `~/.dotfiles` checkout.
-- [ ] Public and private Git histories contain no resolved credentials.
-- [ ] Old backups and local mise history remain available for a stabilization
-      period.
-- [ ] Archive or mark the old public repository as superseded.
-- [ ] Only after the stabilization period, remove obsolete checkouts/backups that
-      are no longer needed. Package and local-history cleanup remain separate,
-      explicitly reviewed operations.
+- [x] No managed live files point into the old `~/.dotfiles` checkout.
+- [x] Public Git history contains no resolved credentials.
+- [x] Old laptop checkout and config backup were removed after explicit approval;
+      local mise history remains available. Rollback uses commit `5f6b557`.
+- [x] Temporary staging checkout and private staging repository were removed.
+- [ ] Package and local-history cleanup remain separate, explicitly reviewed
+      operations.
