@@ -1,75 +1,111 @@
 # dotfiles
 
-Personal dotfiles, kept as an auth-free public base that any machine can clone
-and apply. Machine- and OS-specific pieces are layered on top instead of being
-templated in: Linux lives in `mise.linux.toml` and `mise.fedora.toml` here, while
-the macOS work setup lives in a private overlay repo that layers on this base
-(Homebrew packages, work git identity, 1Password signing, Pi's vault keys).
-Nothing in this repo needs a credential to read or clone.
+Personal workstation configuration for mise, kept as an auth-free public base.
+Machine- and OS-specific configuration is layered on top; private work
+configuration remains in a separate overlay repository.
 
-## Install
+## Install and update
+
+Install the base configuration on a personal machine:
 
 ```sh
-./install.sh
+mise bootstrap --adopt https://tangled.org/spencergilbert.dev/dotfiles
 ```
 
-`install.sh` installs `mise`, bootstraps from the public Tangled URL, and trusts
-the checkout so later bare `mise` runs don't prompt. Pulls stay on HTTPS;
-`mise run configure-forge-remotes` ([bootstrap.hooks.final]) points pushes at
-the Tangled, GitLab, and GitHub mirrors.
+Later, pull reviewed changes and converge the machine with:
+
+```sh
+mise bootstrap --update
+```
+
+Use `--upgrade` only for an intentional package/tool upgrade pass. Bootstrap
+does not change Git remotes; review and configure `origin` and any push mirrors
+manually.
+
+Tool versions are locked in the committed `mise*.lock` files, and locked mode is
+enabled for the global configuration. After changing a tool request, run
+`mise lock --global` from the checkout and review the lockfile change. Repository
+development tools use `.mise/mise.lock`; refresh it with `mise lock` from inside
+the repository.
+
+For a machine with a real host-specific environment, select it explicitly and
+save that choice in the ignored `miserc.local.toml`:
+
+```sh
+mise -E desktop bootstrap --adopt https://tangled.org/spencergilbert.dev/dotfiles --save-env
+```
+
+Do not create a host environment until an actual difference exists.
 
 ## Layout
 
-| path | contents |
+| Path | Contents |
 | --- | --- |
-| `mise.toml` | base layer: shared dotfiles, tools, bootstrap hooks |
-| `mise.linux.toml` | Linux-only tools (`glab`, `tg`, `incus`), 1Password agent, Pi keys |
-| `mise.fedora.toml` | Fedora DNF packages, COPR repos, and 1Password RPM repo |
-| `bashrc.d/`, `fish/` | shell startup, wired up via `~/.bashrc.d/` and `~/.config/fish/` |
-| `bin/` | helper scripts on `~/.local/bin` |
-| `git/` | `config`, `ignore`, `allowed_signers` |
-| `ghostty/`, `bat/`, `nvim/` | terminal and editor config |
-| `pi/` | Pi settings, models, MCP servers, and per-OS keys |
-| `.pi/` | Pi artifacts scoped to this repo — skills that load only when working inside `~/.dotfiles` |
-| `nono/` | nono sandbox profile for Pi (`pi-local.json`) |
-| `ssh/conf.d/` | ssh config fragments included from `~/.ssh/config` |
-| `AGENTS.md` | repo-local agent instructions, including the `mise dot` workflow |
-| `shared/AGENTS.md` | global agent instructions, linked to `~/.config/pi/AGENTS.md` |
-| `.mise/tasks/` | repo tasks (`configure-forge-remotes`) |
+| `config.toml` | Shared tools, bootstrap settings, and dotfile entries |
+| `config.linux.toml` | Linux tools, SSH agent configuration, and Linux settings |
+| `config.fedora.toml` | Fedora DNF packages, COPR, and the 1Password RPM repo |
+| `config.desktop.toml` | Optional desktop-only differences |
+| `miserc.toml` | Automatic platform configuration with `auto_env = true` |
+| `fish/` | Fish shell startup |
+| `git/`, `ghostty/`, `bat/`, `nvim/` | Application configuration |
+| `pi/` | Reviewed public Pi client configuration; no runtime credentials |
+| `.mise/` | Repository-development tools, not global machine tools |
+| `docs/migration.md` | Living migration and rollback guide |
 
-Two conventions worth knowing before editing:
+Application sources remain in their existing top-level directories. Dotfile
+sources are relative to the declaring config file, and `dotfiles.root` follows
+`mise_config_dir` so development previews and adopted checkouts are portable.
 
-- **Absolute sources.** `mise.toml` is also read through the
-  `~/.config/mise/config.toml` symlink, so relative dotfile sources break
-  whenever the cwd is outside this repo. Always write `~/.dotfiles/...`.
-- **Blocks, not line edits.** `~/.ssh/config` gets an `Include conf.d/*.conf`
-  block, because `mise dot unapply` refuses an entry it can't prove it owns and
-  then takes every other entry down with it.
+Bash mise activation is managed natively with `bootstrap.mise_shell_activate`
+(`bashrc = "shims"`). Fish activation remains in `fish/conf.d/20-mise.fish`.
+The SSH agent uses explicit item IDs only; `forge-auth.pub` is pinned for
+Tangled, GitHub, and GitLab.
 
-## Machine-local overrides
+## Daily workflow
 
-OS differences are no longer rendered from templates. Each tool includes an
-untracked file when it exists, which is also where the private overlay drops its
-identity:
+Edit repository sources or symlinked live files, then review before applying or
+publishing:
 
-- `~/.config/git/config.local` — included last by `~/.config/git/config`
-  (identity, signing key, the 1Password `op-ssh-sign` path).
-- `~/.config/ghostty/config.local` — optional `config-file` include.
+```sh
+mise dot status
+mise dot diff
+mise bootstrap --dry-run
+git status
+```
 
-`git/allowed_signers` ships the personal key only; work keys arrive with the
-overlay. Pi is managed with merges rather than copies: `pi/settings.json` and
-`pi/mcp.json` are merged as `base`, the per-OS `pi/settings.*.json` as `shared`,
-and the `pi/auth.*.json` keys are merged into `auth.json` so `/login` and
-`/logout` can still write it. The MCP base carries the shared `grafana` and
-`kagi` servers, so the overlay can merge its private servers alongside it. A
-`[bootstrap.hooks.pre-dotfiles]` hook seeds `auth.json` at 0600 before the
-merge touches it. `pi/models.json` and `pi/compaction.linux.json` are
-hand-maintained for the local Lemonade server and the temporary Synthetic
-provider; the model-catalog skill carries the invariants. The `.pi/` directory
-is deliberately not linked anywhere: Pi picks
-it up as the project-local config of this repo, so those skills load only when
-the working directory is `~/.dotfiles` — and `model-catalog` is personal tooling,
-not something to install on every machine that clones these dotfiles.
+Use ordinary Git pull/push for source changes and `mise bootstrap --update` on
+other machines. Review and commit lockfile updates with tool-request changes.
+Do not use `mise dot origin`, tracked-file synchronization, or automatic history
+watching in this workflow.
+
+Removing a DNF package entry does not uninstall that package. Review package
+removal separately rather than running a broad prune during migration.
+
+## Pi credentials
+
+Pi supports OAuth and the existing public `op read` references in
+`pi/auth.linux.json`. API keys are resolved locally by `op`; raw keys and live
+runtime credentials are never stored in Git. Pi owns runtime `auth.json`, while
+mise merges only those references.
+
+Native merge permissions create `auth.json` as `0600`, bootstrap creates its
+parent as `0700`, and a permissions-only entry hardens existing files on later
+applies. No pre-dotfiles seed hook is needed. Never print, commit, or copy live
+`auth.json` or resolved credentials into this repository.
+
+## Private work overlay
+
+The public base bootstraps without access to the private work repository. On
+the work Mac only, expose the existing private checkout through one ignored
+link, adjusting the source path if necessary:
+
+```sh
+mkdir -p ~/.config/mise/conf.d
+ln -s ~/src/workstation-work ~/.config/mise/conf.d/work
+```
+
+Review the overlay's config and preview duplicate target ownership before
+applying it.
 
 ## License
 

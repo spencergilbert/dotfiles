@@ -1,0 +1,20 @@
+[tools]
+glab = "latest"
+"go:github.com/alyraffauf/tg/cmd/tg" = "latest"
+"github:lxc/incus" = { version = "7.8.0", asset_pattern = "bin.linux.incus.x86_64", format = "raw", bin = "incus" }
+
+[dotfiles]
+# Relative sources resolve from the directory containing this config file.
+# Pi owns runtime auth.json. Merge only the public op command references with
+# secure creation permissions, and harden existing files on later applies.
+"~/.config/pi/auth.json" = { permissions = "0600" }
+"~/.config/pi/auth.json/keys" = { source = "pi/auth.linux.json", merge = true, permissions = "0600" }
+"~/.config/pi/settings.json/shared" = { source = "pi/settings.linux.json", merge = true }
+# Hand-edited with the model catalog: the compaction reserve must cover one
+# response's output, because input and output share the server's slot window.
+"~/.config/pi/settings.json/compaction" = { source = "pi/compaction.linux.json", merge = true }
+
+# 1Password SSH agent config. Linked (default mode) so hand-edits to the live
+# file land in the repo. The source explicitly allowlists required item IDs in
+# authentication offer order.
+"~/.config/1Password/ssh/agent.toml" = { source = "1password/agent.toml" }

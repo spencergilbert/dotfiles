@@ -1,0 +1,71 @@
+min_version = { soft = "2026.12.18" }
+# Login shell is intentionally POSIX (/bin/bash) — do not adopt [bootstrap.user] login_shell.
+
+[settings]
+experimental = true
+color_theme = "catppuccin"
+idiomatic_version_file_enable_tools = ["node", "pnpm", "rust"]
+# Use the committed global lockfiles; leave unrelated project configs unlocked.
+locked = true
+locked_scopes = ["global"]
+
+[settings.dotfiles]
+root = "{{ mise_config_dir }}"
+
+[bootstrap.directories."~/.ssh/sockets"]
+mode = "0700"
+os = "unix"
+
+[bootstrap.directories."~/.ssh/keys"]
+mode = "0700"
+os = "unix"
+
+[bootstrap.directories."~/.config/pi"]
+mode = "0700"
+os = "unix"
+
+[bootstrap.mise_shell_activate]
+bashrc = "shims"
+
+[dotfiles]
+# Relative sources resolve from the directory containing this config file.
+"~/.config/bat/" = { source = "bat/" }
+"~/.config/fish/" = { source = "fish/", mode = "symlink-each" }
+"~/.config/ghostty/config.ghostty" = { source = "ghostty/config.ghostty" }
+"~/.config/git/allowed_signers" = { source = "git/allowed_signers" }
+"~/.config/git/config" = { source = "git/config" }
+"~/.config/git/ignore" = { source = "git/ignore" }
+"~/.config/jj/config.toml" = { source = "jj/config.toml" }
+"~/.config/nvim/" = { source = "nvim/" }
+"~/.config/pi/mcp.json/base" = { source = "pi/mcp.json", merge = true }
+"~/.config/pi/models.json" = { source = "pi/models.json" }
+"~/.config/pi/settings.json/base" = { source = "pi/settings.json", merge = true }
+"~/.config/starship.toml" = { source = "starship.toml" }
+"~/.ssh/keys/forge-auth.pub" = { source = "ssh/keys/forge-auth.pub" }
+"~/.ssh/conf.d/" = { source = "ssh/conf.d/", mode = "symlink-each" }
+# NB: a line edit leaves no ownership marker, so `mise dot unapply` refuses it and
+# takes every other entry down with it. Blocks carry markers and unapply cleanly.
+"~/.ssh/config/include" = { block = "Include conf.d/*.conf" }
+# NB: npm ignores XDG_CACHE_HOME for its default cache (it hardcodes ~/.npm),
+# so the cache moves to ~/.cache/npm via an inline block. An inline block is
+# additive and marker-delimited, so manual lines in ~/.npmrc (e.g. a registry
+# auth token) are left alone by apply and unapply alike.
+"~/.npmrc/xdg" = { block = "cache=~/.cache/npm\nupdate-notifier=false" }
+
+[tools]
+"npm:bash-language-server" = "latest"
+bat = "latest"
+fd = "latest"
+gh = "latest"
+glow = "latest"
+go = "latest"
+jj = "latest"
+neovim = "latest"
+node = "lts"
+pi = "latest"
+ripgrep = "latest"
+starship = "latest"
+tree-sitter = "latest"
+uv = "latest"
+"npm:yaml-language-server" = "latest"
+zoxide = "latest"

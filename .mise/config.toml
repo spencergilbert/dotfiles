@@ -1,3 +1,6 @@
+[tool_config]
+locked = true
+
 [tools]
 lua-language-server = "latest"
 shfmt = "latest"
